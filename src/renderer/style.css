@@ -1,0 +1,443 @@
+body {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  user-select: none;
+  overflow: hidden;
+  font-family: "Courier New", monospace;
+}
+
+#contenedor {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 18px;
+}
+
+/* ============================================
+   LA ESFERA
+   ============================================ */
+
+#avatar {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  cursor: grab;
+}
+
+.cuerpo {
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+
+  /* Todo el volumen se logra con el degradado interno.
+     Sin box-shadow exterior: en una ventana transparente
+     una sombra proyectada se ve como una mancha flotante. */
+  background: radial-gradient(circle at 33% 28%, #ffe95c 0%, #f5c400 55%, #b98d00 100%);
+  box-shadow: none;
+
+  position: relative;
+  overflow: hidden;
+  transform-origin: 50% 100%;
+  transition: background 0.35s ease;
+}
+
+.cara {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  transition: transform 0.25s ease;
+}
+
+.ojos { display: flex; gap: 18px; }
+
+.ojo {
+  position: relative;
+  width: 10px;
+  height: 17px;
+  background: #141414;
+  border-radius: 50%;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.parpado {
+  position: absolute;
+  top: -100%;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #f5c400;
+}
+
+.boca {
+  width: 36px;
+  height: 16px;
+  background: transparent;
+  border-bottom: 4px solid #141414;
+  border-radius: 0 0 36px 36px;
+  transition: all 0.2s ease;
+}
+
+/* ============================================
+   SQUASH & STRETCH
+   ============================================ */
+
+.preparando .cuerpo { animation: agacharse 0.19s ease-out forwards; }
+@keyframes agacharse { to { transform: scaleX(1.18) scaleY(0.8); } }
+
+.saltando .cuerpo { animation: estirarse 0.26s ease-out; }
+@keyframes estirarse {
+  0%   { transform: scaleX(1.15) scaleY(0.82); }
+  40%  { transform: scaleX(0.82) scaleY(1.24); }
+  100% { transform: scaleX(1) scaleY(1); }
+}
+
+.rebotando .cuerpo { animation: aplastarse 0.34s cubic-bezier(0.2, 1.4, 0.4, 1); }
+@keyframes aplastarse {
+  0%   { transform: scaleX(1.4) scaleY(0.62); }
+  40%  { transform: scaleX(0.9) scaleY(1.14); }
+  70%  { transform: scaleX(1.05) scaleY(0.96); }
+  100% { transform: scaleX(1) scaleY(1); }
+}
+
+/* ============================================
+   FELIZ (normal)
+   ============================================ */
+
+.estado-feliz .parpado { animation: pestanear 5s infinite; }
+
+@keyframes pestanear {
+  0%, 95%, 100% { top: -100%; }
+  97%           { top: 0; }
+}
+
+/* ============================================
+   EUFORICO
+   ============================================ */
+
+.estado-euforico .cuerpo {
+  background: radial-gradient(circle at 33% 28%, #fff9a0 0%, #ffd919 55%, #cfa300 100%);
+}
+
+.estado-euforico .ojo {
+  height: 7px;
+  width: 16px;
+  border-radius: 12px 12px 0 0;
+}
+
+.estado-euforico .boca {
+  width: 38px;
+  height: 24px;
+  background: #141414;
+  border-radius: 5px 5px 32px 32px;
+  border-bottom: 5px solid #e8a2a2;
+}
+
+.estado-euforico .parpado { display: none; }
+
+/* ============================================
+   TRISTE
+   ============================================ */
+
+.estado-triste .cuerpo {
+  background: radial-gradient(circle at 33% 28%, #ddcb60 0%, #bfa42a 55%, #8a7200 100%);
+  filter: saturate(0.7);
+}
+
+.estado-triste .cara { transform: translate(-50%, -44%); }
+.estado-triste .ojo { height: 12px; }
+.estado-triste .ojo:nth-child(1) { transform: rotate(13deg); }
+.estado-triste .ojo:nth-child(2) { transform: rotate(-13deg); }
+
+.estado-triste .boca {
+  width: 26px;
+  height: 11px;
+  border-bottom: none;
+  border-top: 4px solid #141414;
+  border-radius: 26px 26px 0 0;
+}
+
+/* ============================================
+   OBSESIVO
+   ============================================ */
+
+.estado-obsesivo .cuerpo {
+  background: radial-gradient(circle at 33% 28%, #eed76e 0%, #d2b000 55%, #786000 100%);
+  animation: latir 1.7s ease-in-out infinite;
+}
+
+/* Latido rojo INTERNO, para no proyectar nada afuera */
+@keyframes latir {
+  0%, 100% { box-shadow: none; }
+  50%      { box-shadow: inset 0 0 22px rgba(200, 40, 40, 0.55); }
+}
+
+.estado-obsesivo .ojo { height: 21px; width: 13px; }
+
+.estado-obsesivo .boca {
+  width: 15px;
+  height: 3px;
+  background: #141414;
+  border: none;
+  border-radius: 2px;
+}
+
+/* ============================================
+   ENOJADO
+   ============================================ */
+
+.estado-enojado .cuerpo {
+  background: radial-gradient(circle at 33% 28%, #ffc55c 0%, #e08000 55%, #8f4a00 100%);
+  animation: sacudir 0.28s ease-in-out infinite;
+}
+
+@keyframes sacudir {
+  0%, 100% { transform: rotate(0deg); }
+  25%      { transform: rotate(-4deg); }
+  75%      { transform: rotate(4deg); }
+}
+
+.estado-enojado .ojo { width: 15px; height: 8px; border-radius: 3px; }
+.estado-enojado .ojo:nth-child(1) { transform: rotate(22deg); }
+.estado-enojado .ojo:nth-child(2) { transform: rotate(-22deg); }
+
+.estado-enojado .boca {
+  width: 24px;
+  height: 9px;
+  border-bottom: none;
+  border-top: 4px solid #141414;
+  border-radius: 24px 24px 0 0;
+}
+
+/* ============================================
+   MALIGNO
+   ============================================ */
+
+.estado-maligno .cuerpo {
+  background: radial-gradient(circle at 33% 28%, #ffe95c 0%, #eeae00 55%, #7a5200 100%);
+}
+
+#avatar.estado-maligno { animation: glitch 0.11s steps(2) infinite; }
+
+@keyframes glitch {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(-2px, 1px); }
+  50%  { transform: translate(2px, -2px); }
+  75%  { transform: translate(-1px, -1px); }
+  100% { transform: translate(1px, 2px); }
+}
+
+.estado-maligno .cara { gap: 3px; }
+
+.estado-maligno .ojo {
+  width: 12px;
+  height: 19px;
+  border-radius: 45%;
+  background: #0a0a0a;
+}
+
+.estado-maligno .ojo:nth-child(1) { transform: rotate(-16deg); }
+.estado-maligno .ojo:nth-child(2) { transform: rotate(16deg); }
+
+.estado-maligno .boca {
+  width: 58px;
+  height: 24px;
+  background: #0a0a0a;
+  border: none;
+  border-radius: 5px 5px 32px 32px;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Dientes: un degradado que se repite. Bandas blancas separadas
+   por lineas negras, sin necesidad de imagenes. */
+.estado-maligno .boca::before,
+.estado-maligno .boca::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    #f2f2f2 0px, #f2f2f2 6px,
+    #0a0a0a 6px, #0a0a0a 8px
+  );
+}
+
+.estado-maligno .boca::before { top: 0;    height: 8px; }
+.estado-maligno .boca::after  { bottom: 0; height: 7px; }
+
+/* ============================================
+   PENSANDO / HABLANDO
+   ============================================ */
+
+.estado-pensando .cara { transform: translate(-50%, -58%); }
+.estado-pensando .ojo  { height: 10px; }
+
+.estado-pensando .boca {
+  width: 12px;
+  height: 12px;
+  background: #141414;
+  border-radius: 50%;
+  border-bottom: none;
+}
+
+.estado-hablando .boca { animation: hablar 0.3s ease-in-out infinite; }
+
+@keyframes hablar {
+  0%, 100% {
+    width: 36px; height: 16px;
+    background: transparent;
+    border-bottom: 4px solid #141414;
+    border-radius: 0 0 36px 36px;
+  }
+  50% {
+    width: 28px; height: 24px;
+    background: #141414;
+    border-bottom: 4px solid #141414;
+    border-radius: 12px 12px 30px 30px;
+  }
+}
+
+/* ============================================
+   BURBUJA
+   ============================================ */
+
+.burbuja {
+  position: absolute;
+  bottom: -6px;
+  right: -12px;
+  display: flex;
+  gap: 4px;
+  padding: 5px 8px;
+  background: rgba(255, 250, 220, 0.96);
+  border-radius: 11px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+.estado-pensando .burbuja { opacity: 1; visibility: visible; }
+
+.burbuja span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #7a6100;
+  animation: puntos 1.2s infinite;
+}
+
+.burbuja span:nth-child(2) { animation-delay: 0.2s; }
+.burbuja span:nth-child(3) { animation-delay: 0.4s; }
+
+@keyframes puntos {
+  0%, 60%, 100% { transform: translateY(0);    opacity: 0.4; }
+  30%           { transform: translateY(-4px); opacity: 1; }
+}
+
+/* ============================================
+   MENSAJE
+   ============================================ */
+
+#mensaje {
+  margin-top: 12px;
+  max-width: 250px;
+  padding: 9px 13px;
+  background: rgba(16, 15, 8, 0.95);
+  border: 1px solid rgba(245, 196, 0, 0.55);
+  border-radius: 6px;
+  color: #f5c400;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  letter-spacing: 0.4px;
+}
+
+#mensaje.siniestro {
+  color: #ff6b6b;
+  border-color: rgba(255, 60, 60, 0.6);
+  background: rgba(14, 6, 6, 0.96);
+}
+
+/* ============================================
+   PANEL Y VISOR
+   ============================================ */
+
+#panel, #galeria {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  width: 190px;
+}
+
+/* CLAVE: estos selectores combinan ID + clase, asi que pesan mas
+   que "#panel" solo y logran ocultar de verdad.
+   Antes ".oculto" perdia contra "#panel" y nada se ocultaba. */
+#panel.oculto,
+#galeria.oculto,
+#mensaje.oculto {
+  display: none;
+}
+
+.galeria-titulo {
+  color: #f5c400;
+  font-size: 11px;
+  letter-spacing: 2px;
+  text-align: center;
+  margin-bottom: 3px;
+}
+
+.galeria-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+#entrada {
+  padding: 7px 10px;
+  border: 1px solid rgba(245, 196, 0, 0.4);
+  border-radius: 4px;
+  background: rgba(10, 9, 5, 0.95);
+  color: #f5c400;
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+  outline: none;
+}
+
+#entrada::placeholder { color: rgba(245, 196, 0, 0.4); }
+#entrada:focus { border-color: rgba(245, 196, 0, 0.9); }
+
+button {
+  padding: 7px 10px;
+  border: 1px solid rgba(245, 196, 0, 0.4);
+  border-radius: 4px;
+  background: rgba(18, 16, 8, 0.93);
+  color: #f5c400;
+  cursor: pointer;
+  font-family: "Courier New", monospace;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+button:hover {
+  background: rgba(60, 50, 12, 0.96);
+  border-color: rgba(245, 196, 0, 0.9);
+}
+
+button.activo {
+  background: rgba(245, 196, 0, 0.22);
+  border-color: rgba(245, 196, 0, 1);
+}
+
+#btn-cerrar {
+  color: #ff7a7a;
+  border-color: rgba(200, 60, 60, 0.4);
+}

@@ -1,0 +1,20 @@
+{
+  "name": "desktop-avatar",
+  "version": "1.0.0",
+  "description": "Avatar de escritorio con Electron",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Braden",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  },
+  "dependencies": {
+    "dotenv": "^17.4.2"
+  }
+}
