@@ -52,7 +52,9 @@ const registro = {
 
 const nombres = Object.keys(registro).filter((nombre) => registro[nombre].tipo !== 'busqueda');
 const sitiosBusqueda = Object.keys(registro).filter((nombre) => registro[nombre].tipo === 'busqueda');
-const nombresCerrables = Object.keys(registro).filter((nombre) => registro[nombre].tipo === 'programa');
+const nombresCerrables = Object.keys(registro).filter(
+  (nombre) => registro[nombre].tipo === 'programa' && registro[nombre].ejecutable !== 'explorer.exe'
+);
 
 function ejecutar(nombre, consulta) {
   const accion = registro[nombre];
