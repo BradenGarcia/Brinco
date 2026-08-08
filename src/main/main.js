@@ -255,6 +255,8 @@ function iniciarRebote() {
     let nuevoX = x + velocidadX;
     let nuevoY = y + velocidadY;
 
+    const { piso: pisoFinal, techo: techoFinal } = bordesVerticales(nuevoX + ancho / 2, nuevoY + alto / 2, alto);
+
     if (nuevoX <= minX) {
       nuevoX = minX;
       velocidadX = -velocidadX * REBOTE;
@@ -263,13 +265,13 @@ function iniciarRebote() {
       nuevoX = maxX - ancho;
       velocidadX = -velocidadX * REBOTE;
     }
-    if (nuevoY <= techo) {
-      nuevoY = techo;
+    if (nuevoY <= techoFinal) {
+      nuevoY = techoFinal;
       velocidadY = -velocidadY * REBOTE;
     }
-    if (nuevoY >= piso) {
+    if (nuevoY >= pisoFinal) {
       const impacto = Math.abs(velocidadY);
-      nuevoY = piso;
+      nuevoY = pisoFinal;
       velocidadY = -velocidadY * REBOTE;
       if (impacto > 5) avisarVentana('fisica:rebote', { impacto });
     }
