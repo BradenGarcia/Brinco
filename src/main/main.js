@@ -214,7 +214,7 @@ function iniciarRebote() {
           const dado = enCasita ? 0 : Math.random();
           const direccion = enCasita
             ? direccionHaciaCasita(x, ancho)
-            : Math.random() < probabilidadSeguimiento
+            : enModoMaligno || Math.random() < probabilidadSeguimiento
               ? direccionHaciaCursor(x, ancho)
               : (Math.random() < 0.5 ? -1 : 1);
 
@@ -452,13 +452,14 @@ function crearHijito() {
 }
 
 function intentarSorpresa() {
+  const multiplicador = enModoMaligno ? 2.5 : 1;
   const dado = Math.random();
 
-  if (dado < 0.06) {
+  if (dado < 0.06 * multiplicador) {
     mostrarVentanaEmergente(FRASES_SORPRESA[Math.floor(Math.random() * FRASES_SORPRESA.length)]);
-  } else if (dado < 0.1) {
+  } else if (dado < 0.1 * multiplicador) {
     crearHijito();
-  } else if (dado < 0.16) {
+  } else if (dado < 0.16 * multiplicador) {
     mostrarVentanaEmergente(DATOS_CURIOSOS[Math.floor(Math.random() * DATOS_CURIOSOS.length)]);
   }
 }
@@ -476,6 +477,15 @@ function setDesesperado(valor) {
   if (desesperado === valor) return;
   desesperado = valor;
   avisarVentana('estado:desesperado', valor);
+}
+
+let enModoMaligno = false;
+let temporizadorMaligno = null;
+
+function activarMalignoTemporal() {
+  enModoMaligno = true;
+  if (temporizadorMaligno) clearTimeout(temporizadorMaligno);
+  temporizadorMaligno = setTimeout(() => { enModoMaligno = false; }, 7000);
 }
 
 function marcarInteraccion() {
@@ -522,6 +532,7 @@ ipcMain.handle('ia:conversar', async (evento, { mensaje, historial, quiereExtend
     }
 
     if (resultado.ok) {
+      if (resultado.emocion === 'maligno') activarMalignoTemporal();
       ajustarAfinidad(3 + (PESO_EMOCION[resultado.emocion] || 0));
 
       contadorParaResumen++;
@@ -578,6 +589,7 @@ function iniciarAutonomia() {
         });
 
         if (resultado.ok) {
+          if (resultado.emocion === 'maligno') activarMalignoTemporal();
           ejecutarAcciones(resultado.acciones);
           ejecutarBusqueda(resultado.busqueda);
           ejecutarCierres(resultado.cerrar);
