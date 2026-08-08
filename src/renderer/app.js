@@ -5,7 +5,7 @@ const mensaje = document.getElementById('mensaje');
 const entrada = document.getElementById('entrada');
 
 const TAM = {
-  cerrado: { ancho: 130, alto: 130 },
+  cerrado: { ancho: 95, alto: 95 },
   panel:   { ancho: 300, alto: 230 },
   mensaje: { ancho: 300, alto: 230 }
 };

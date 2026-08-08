@@ -286,8 +286,8 @@ function mostrarMenuContextual() {
 
 function crearVentana() {
   ventanaAvatar = new BrowserWindow({
-    width: 130,
-    height: 130,
+    width: 95,
+    height: 95,
     transparent: true,
     frame: false,
     alwaysOnTop: true,
