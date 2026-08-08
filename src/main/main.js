@@ -393,9 +393,15 @@ function ejecutarCierres(lista) {
 }
 
 function mostrarVentanaEmergente(texto) {
+  if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
+
+  const [xAvatar, yAvatar] = ventanaAvatar.getPosition();
+  const [anchoAvatar] = ventanaAvatar.getSize();
   const area = screen.getPrimaryDisplay().workArea;
-  const x = area.x + Math.random() * Math.max(1, area.width - 260);
-  const y = area.y + Math.random() * Math.max(1, area.height - 110);
+
+  const offsetX = (Math.random() - 0.5) * 80;
+  const x = limitar(xAvatar + anchoAvatar / 2 - 130 + offsetX, area.x, area.x + area.width - 260);
+  const y = limitar(yAvatar - 120, area.y, area.y + area.height - 110);
 
   const emergente = new BrowserWindow({
     width: 260,
