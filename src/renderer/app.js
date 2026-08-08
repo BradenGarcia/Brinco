@@ -264,11 +264,21 @@ let inversionesDireccion = 0;
 let lanzamientosRecientes = [];
 let ultimoClienteX = 0;
 let temporizadorClicSimple = null;
+let temporizadorCosquillas = null;
+let cosquillasDisparadas = false;
 
 const UMBRAL_INVERSIONES_VOMITO = 8;
 const UMBRAL_INVERSIONES_ENOJO = 4;
 const VENTANA_LANZAMIENTOS_MS = 4000;
 const UMBRAL_LANZAMIENTOS_ENOJO = 3;
+const DURACION_COSQUILLAS_MS = 600;
+
+const FRASES_COSQUILLAS = [
+  '¡Jajaja, pará!',
+  '¡Cosquillas no!',
+  '¡Jeje, basta!',
+  '¡Ahí no!'
+];
 
 avatar.addEventListener('mousedown', (evento) => {
   arrastrando = true;
@@ -278,7 +288,15 @@ avatar.addEventListener('mousedown', (evento) => {
   inicioY = ultimoY = evento.screenY;
   signoAnteriorX = 0;
   inversionesDireccion = 0;
+  cosquillasDisparadas = false;
   window.avatarAPI.pausarRebote();
+
+  temporizadorCosquillas = setTimeout(() => {
+    cosquillasDisparadas = true;
+    const frase = FRASES_COSQUILLAS[Math.floor(Math.random() * FRASES_COSQUILLAS.length)];
+    notificarInteraccion(6);
+    reaccionar(frase, ESTADOS.EUFORICO, true);
+  }, DURACION_COSQUILLAS_MS);
 });
 
 avatar.addEventListener('dblclick', () => {
@@ -323,6 +341,14 @@ window.addEventListener('mousemove', (evento) => {
   ultimoX = evento.screenX;
   ultimoY = evento.screenY;
 
+  if (temporizadorCosquillas) {
+    const movimientoTotal = Math.abs(evento.screenX - inicioX) + Math.abs(evento.screenY - inicioY);
+    if (movimientoTotal >= 5) {
+      clearTimeout(temporizadorCosquillas);
+      temporizadorCosquillas = null;
+    }
+  }
+
   const signoActual = Math.sign(lanzX);
   if (signoActual !== 0 && signoAnteriorX !== 0 && signoActual !== signoAnteriorX) {
     inversionesDireccion++;
@@ -339,6 +365,16 @@ window.addEventListener('mouseup', (evento) => {
   if (!arrastrando) return;
   arrastrando = false;
   window.avatarAPI.reanudarRebote();
+
+  if (temporizadorCosquillas) {
+    clearTimeout(temporizadorCosquillas);
+    temporizadorCosquillas = null;
+  }
+
+  if (cosquillasDisparadas) {
+    cosquillasDisparadas = false;
+    return;
+  }
 
   const movimiento =
     Math.abs(evento.screenX - inicioX) + Math.abs(evento.screenY - inicioY);
