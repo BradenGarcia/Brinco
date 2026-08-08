@@ -364,6 +364,11 @@ function ejecutarBusqueda(busqueda) {
   acciones.ejecutar(busqueda.sitio, busqueda.consulta);
 }
 
+function ejecutarCierres(lista) {
+  if (!Array.isArray(lista)) return;
+  for (const nombre of lista) acciones.cerrar(nombre);
+}
+
 function mostrarVentanaEmergente(texto) {
   const area = screen.getPrimaryDisplay().workArea;
   const x = area.x + Math.random() * Math.max(1, area.width - 260);
@@ -474,6 +479,7 @@ ipcMain.handle('ia:conversar', async (evento, { mensaje, historial, quiereExtend
 
     ejecutarAcciones(resultado.acciones);
     ejecutarBusqueda(resultado.busqueda);
+    ejecutarCierres(resultado.cerrar);
 
     if (resultado.recordatorio) {
       memoriaModulo.agregarRecordatorio(
@@ -541,6 +547,7 @@ function iniciarAutonomia() {
         if (resultado.ok) {
           ejecutarAcciones(resultado.acciones);
           ejecutarBusqueda(resultado.busqueda);
+          ejecutarCierres(resultado.cerrar);
           ajustarAfinidad(PESO_EMOCION[resultado.emocion] || 0);
         }
 
