@@ -47,8 +47,13 @@ const FRICCION_PISO = 0.93;
 const CUADROS_QUIETO = 70;
 const CUADROS_PREPARANDO = 11;
 const VELOCIDAD_MAX = 60;
-const PROBABILIDAD_BUSCAR_CURSOR = 0.7;
 const UMBRAL_TRISTE_MS = 10 * 60 * 1000;
+
+let probabilidadSeguimiento = 0.7;
+
+setInterval(() => {
+  probabilidadSeguimiento = limitar(probabilidadSeguimiento + (Math.random() - 0.5) * 0.3, 0.4, 0.9);
+}, 20000);
 const CASITA_INSET = 90;
 const UMBRAL_CASITA_MS = 3 * 60 * 1000;
 
@@ -207,7 +212,7 @@ function iniciarRebote() {
           const dado = enCasita ? 0 : Math.random();
           const direccion = enCasita
             ? direccionHaciaCasita(x, ancho)
-            : Math.random() < PROBABILIDAD_BUSCAR_CURSOR
+            : Math.random() < probabilidadSeguimiento
               ? direccionHaciaCursor(x, ancho)
               : (Math.random() < 0.5 ? -1 : 1);
 
@@ -352,6 +357,22 @@ ipcMain.on('rebote:impulsar', (evento, { vx, vy }) => {
   velocidadY = numeroValido(vy) ? limitar(vy, -VELOCIDAD_MAX, VELOCIDAD_MAX) : 0;
   cuadrosEnPiso = 0;
   cuadrosPreparando = 0;
+});
+
+ipcMain.on('avatar:llamar', () => {
+  if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
+
+  const [x] = ventanaAvatar.getPosition();
+  const [ancho] = ventanaAvatar.getSize();
+  const direccion = direccionHaciaCursor(x, ancho);
+  const energia = energiaSegunAfinidad();
+
+  velocidadY = -(20 + Math.random() * 6) * energia;
+  velocidadX = direccion * (8 + Math.random() * 6) * energia;
+  cuadrosEnPiso = 0;
+  cuadrosPreparando = 0;
+  avisarVentana('fisica:salto');
+  marcarInteraccion();
 });
 
 function ejecutarAcciones(lista) {

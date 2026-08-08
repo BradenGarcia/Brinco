@@ -256,6 +256,10 @@ avatar.addEventListener('mousedown', (evento) => {
   window.avatarAPI.pausarRebote();
 });
 
+avatar.addEventListener('dblclick', () => {
+  window.avatarAPI.llamar();
+});
+
 window.addEventListener('mousemove', (evento) => {
   const elemento = document.elementFromPoint(evento.clientX, evento.clientY);
   const zonaUtil = elemento && elemento.closest('#avatar, #panel, #mensaje');

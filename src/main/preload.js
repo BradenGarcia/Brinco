@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('avatarAPI', {
   pausarRebote: () => ipcRenderer.send('rebote:pausar'),
   reanudarRebote: () => ipcRenderer.send('rebote:reanudar'),
   impulsar: (vx, vy) => ipcRenderer.send('rebote:impulsar', { vx, vy }),
+  llamar: () => ipcRenderer.send('avatar:llamar'),
 
   permitirClics: () => ipcRenderer.send('ventana:clics-si'),
   ignorarClics: () => ipcRenderer.send('ventana:clics-no'),
