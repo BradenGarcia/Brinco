@@ -8,6 +8,7 @@ const memoriaModulo = require('./memoria');
 const contextoModulo = require('./contexto');
 const autonomiaModulo = require('./autonomia');
 const acciones = require('./acciones');
+const { datoCurioso } = require('./datoCurioso');
 
 process.on('uncaughtException', (error) => {
   console.error('Excepcion no capturada:', error.message);
@@ -66,10 +67,28 @@ const FRASES_SORPRESA = [
   'Te estaba mirando.',
   'No te vayas.',
   '¿Te olvidaste de mi?',
-  'Sigo aca.'
+  'Sigo aca.',
+  '¿Qué estás haciendo?',
+  'Che, hola.',
+  'Sisi, sigo despierta.',
+  '¿Me extrañaste?',
+  'Aburrida por acá.',
+  'Contame algo.',
+  '¿Todo bien?',
+  'Psst. Acá estoy.',
+  'No hagas de cuenta que no me ves.',
+  'Hoy estoy inquieta.'
 ];
 
-const DATOS_CURIOSOS = [
+let bolsaFrases = [];
+
+function sacarFraseSorpresa() {
+  if (bolsaFrases.length === 0) bolsaFrases = [...FRASES_SORPRESA];
+  const indice = Math.floor(Math.random() * bolsaFrases.length);
+  return bolsaFrases.splice(indice, 1)[0];
+}
+
+const DATOS_CURIOSOS_RESPALDO = [
   'Te traje algo: los pulpos tienen tres corazones.',
   'Te traje algo: la miel nunca se echa a perder.',
   'Te traje algo: un dia en Venus dura mas que un año en Venus.',
@@ -81,6 +100,27 @@ const DATOS_CURIOSOS = [
   'Te traje algo: las jirafas duermen menos de dos horas por dia.',
   'Te traje algo: un grupo de flamencos se llama "flamboyance".'
 ];
+
+let bolsaDatosRespaldo = [];
+let datosRecientes = [];
+
+function sacarDatoRespaldo() {
+  if (bolsaDatosRespaldo.length === 0) bolsaDatosRespaldo = [...DATOS_CURIOSOS_RESPALDO];
+  const indice = Math.floor(Math.random() * bolsaDatosRespaldo.length);
+  return bolsaDatosRespaldo.splice(indice, 1)[0];
+}
+
+async function sacarDatoCurioso() {
+  const resultado = await datoCurioso(datosRecientes);
+
+  if (resultado.ok) {
+    datosRecientes.push(resultado.texto);
+    if (datosRecientes.length > 8) datosRecientes = datosRecientes.slice(-8);
+    return `Te traje algo: ${resultado.texto}`;
+  }
+
+  return sacarDatoRespaldo();
+}
 
 let reboteActivo = true;
 let panelAbiertoRemoto = false;
@@ -406,40 +446,6 @@ function ejecutarCierres(lista) {
   for (const nombre of lista) acciones.cerrar(nombre);
 }
 
-function mostrarVentanaEmergente(texto) {
-  if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
-
-  const [xAvatar, yAvatar] = ventanaAvatar.getPosition();
-  const [anchoAvatar] = ventanaAvatar.getSize();
-  const area = screen.getDisplayNearestPoint({ x: xAvatar, y: yAvatar }).workArea;
-
-  const offsetX = (Math.random() - 0.5) * 80;
-  const x = limitar(xAvatar + anchoAvatar / 2 - 130 + offsetX, area.x, area.x + area.width - 260);
-  const y = limitar(yAvatar - 120, area.y, area.y + area.height - 110);
-
-  const emergente = new BrowserWindow({
-    width: 260,
-    height: 110,
-    x: Math.round(x),
-    y: Math.round(y),
-    frame: false,
-    transparent: true,
-    alwaysOnTop: true,
-    skipTaskbar: true,
-    resizable: false,
-    hasShadow: false,
-    focusable: false,
-    webPreferences: { contextIsolation: true, nodeIntegration: false }
-  });
-
-  const html = `<!doctype html><html><body style="margin:0;font-family:'Courier New',monospace;background:rgba(16,15,8,0.95);color:#f5c400;border:1px solid rgba(245,196,0,0.55);border-radius:6px;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;font-size:12px;line-height:1.4;padding:0 12px;box-sizing:border-box;">${texto}</body></html>`;
-  emergente.loadURL('data:text/html,' + encodeURIComponent(html));
-
-  setTimeout(() => {
-    if (!emergente.isDestroyed()) emergente.close();
-  }, 5000);
-}
-
 function crearHijito() {
   if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
 
@@ -471,16 +477,29 @@ function crearHijito() {
   }, 25000);
 }
 
-function intentarSorpresa() {
+function decirEnBurbuja(texto, emocion = 'feliz') {
+  avisarVentana('ia:mensaje-proactivo', {
+    ok: true,
+    respuesta: texto,
+    emocion,
+    acciones: [],
+    recordatorio: null,
+    busqueda: null,
+    quiereExtenderse: false
+  });
+}
+
+async function intentarSorpresa() {
   const multiplicador = enModoMaligno ? 2.5 : 1;
   const dado = Math.random();
 
-  if (dado < 0.06 * multiplicador) {
-    mostrarVentanaEmergente(FRASES_SORPRESA[Math.floor(Math.random() * FRASES_SORPRESA.length)]);
-  } else if (dado < 0.1 * multiplicador) {
+  if (dado < 0.08 * multiplicador) {
+    decirEnBurbuja(sacarFraseSorpresa(), enModoMaligno ? 'maligno' : 'feliz');
+  } else if (dado < 0.12 * multiplicador) {
     crearHijito();
-  } else if (dado < 0.16 * multiplicador) {
-    mostrarVentanaEmergente(DATOS_CURIOSOS[Math.floor(Math.random() * DATOS_CURIOSOS.length)]);
+  } else if (dado < 0.2 * multiplicador) {
+    const dato = await sacarDatoCurioso();
+    decirEnBurbuja(dato, enModoMaligno ? 'maligno' : 'feliz');
   }
 }
 
