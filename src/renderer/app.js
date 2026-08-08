@@ -3,6 +3,7 @@ const avatar = document.getElementById('avatar');
 const panel = document.getElementById('panel');
 const mensaje = document.getElementById('mensaje');
 const entrada = document.getElementById('entrada');
+const cara = document.querySelector('.cara');
 
 const TAM = {
   cerrado: { ancho: 95, alto: 95 },
@@ -274,6 +275,24 @@ window.addEventListener('mousemove', (evento) => {
   if (zonaUtil || arrastrando || panelAbierto) activarClics();
   else desactivarClics();
 
+  if (!arrastrando) {
+    const rect = avatar.getBoundingClientRect();
+    const centroX = rect.left + rect.width / 2;
+    const centroY = rect.top + rect.height / 2;
+    const dx = evento.clientX - centroX;
+    const dy = evento.clientY - centroY;
+    const distancia = Math.sqrt(dx * dx + dy * dy);
+    const RADIO_NOTAR = 70;
+
+    if (distancia < RADIO_NOTAR && distancia > 0) {
+      cara.style.setProperty('--nx', ((dx / distancia) * 4) + 'px');
+      cara.style.setProperty('--ny', ((dy / distancia) * 4) + 'px');
+    } else {
+      cara.style.removeProperty('--nx');
+      cara.style.removeProperty('--ny');
+    }
+  }
+
   if (!arrastrando) return;
 
   lanzX = evento.screenX - ultimoX;
@@ -329,3 +348,16 @@ window.addEventListener('mouseup', (evento) => {
 
   notificarInteraccion(3);
 });
+
+const GESTOS = ['gesto-mirar', 'gesto-estirar'];
+const PROBABILIDAD_GESTO = 0.15;
+
+setInterval(() => {
+  const ocupado = [ESTADOS.PENSANDO, ESTADOS.HABLANDO, ESTADOS.VOMITANDO, ESTADOS.ENOJADO].includes(estadoActual);
+  if (dormido || desesperado || panelAbierto || arrastrando || ocupado) return;
+  if (Math.random() >= PROBABILIDAD_GESTO) return;
+
+  const gesto = GESTOS[Math.floor(Math.random() * GESTOS.length)];
+  avatar.classList.add(gesto);
+  setTimeout(() => avatar.classList.remove(gesto), 600);
+}, 20000);

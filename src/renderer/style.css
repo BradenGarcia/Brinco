@@ -15,6 +15,13 @@ body {
   padding-top: 18px;
 }
 
+#avatar { animation: respirar 3.5s ease-in-out infinite; }
+
+@keyframes respirar {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.03); }
+}
+
 #avatar {
   position: relative;
   width: 55px;
@@ -38,7 +45,7 @@ body {
   position: absolute;
   top: 50%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(calc(-50% + var(--nx, 0px)), calc(-50% + var(--ny, 0px)));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -126,7 +133,7 @@ body {
   filter: saturate(0.7);
 }
 
-.estado-triste .cara { transform: translate(-50%, -44%); }
+.estado-triste .cara { transform: translate(calc(-50% + var(--nx, 0px)), calc(-44% + var(--ny, 0px))); }
 .estado-triste .ojo { height: 7px; }
 .estado-triste .ojo:nth-child(1) { transform: rotate(13deg); }
 .estado-triste .ojo:nth-child(2) { transform: rotate(-13deg); }
@@ -286,7 +293,7 @@ body {
   border-radius: 0 0 50% 50%;
 }
 
-.estado-pensando .cara { transform: translate(-50%, -58%); }
+.estado-pensando .cara { transform: translate(calc(-50% + var(--nx, 0px)), calc(-58% + var(--ny, 0px))); }
 .estado-pensando .ojo  { height: 6px; }
 
 .estado-pensando .boca {
@@ -391,3 +398,15 @@ body {
 
 #entrada::placeholder { color: rgba(245, 196, 0, 0.4); }
 #entrada:focus { border-color: rgba(245, 196, 0, 0.9); }
+
+.gesto-mirar .cara { animation: mirarCostado 0.6s ease-in-out; }
+@keyframes mirarCostado {
+  0%, 100% { margin-left: 0; }
+  50%      { margin-left: -4px; }
+}
+
+.gesto-estirar .cuerpo { animation: gestoEstirar 0.6s ease-in-out; }
+@keyframes gestoEstirar {
+  0%, 100% { transform: scaleX(1) scaleY(1); }
+  50%      { transform: scaleY(1.12) scaleX(0.94); }
+}
