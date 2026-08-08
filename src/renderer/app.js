@@ -352,10 +352,29 @@ window.addEventListener('mouseup', (evento) => {
 const GESTOS = ['gesto-mirar', 'gesto-estirar'];
 const PROBABILIDAD_GESTO = 0.15;
 
+function probabilidadMordisco() {
+  return estadoActual === ESTADOS.MALIGNO ? 0.6 : 0.05;
+}
+
+function hacerMordisco() {
+  const rect = avatar.getBoundingClientRect();
+  const centroX = rect.left + rect.width / 2;
+  const direccion = Math.sign(window.innerWidth / 2 - centroX) || 1;
+  avatar.style.setProperty('--mordisco-x', (direccion * 10) + 'px');
+  avatar.classList.add('mordiendo');
+  setTimeout(() => avatar.classList.remove('mordiendo'), 400);
+}
+
 setInterval(() => {
+  if (dormido || desesperado || panelAbierto || arrastrando) return;
+
+  if (Math.random() < probabilidadMordisco()) {
+    hacerMordisco();
+    return;
+  }
+
   const ocupado = [ESTADOS.PENSANDO, ESTADOS.HABLANDO, ESTADOS.VOMITANDO, ESTADOS.ENOJADO].includes(estadoActual);
-  if (dormido || desesperado || panelAbierto || arrastrando || ocupado) return;
-  if (Math.random() >= PROBABILIDAD_GESTO) return;
+  if (ocupado || Math.random() >= PROBABILIDAD_GESTO) return;
 
   const gesto = GESTOS[Math.floor(Math.random() * GESTOS.length)];
   avatar.classList.add(gesto);

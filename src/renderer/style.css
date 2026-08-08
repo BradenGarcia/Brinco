@@ -410,3 +410,18 @@ body {
   0%, 100% { transform: scaleX(1) scaleY(1); }
   50%      { transform: scaleY(1.12) scaleX(0.94); }
 }
+
+#avatar.mordiendo { animation: lunge 0.4s ease-out; }
+
+@keyframes lunge {
+  0%, 100% { transform: translateX(0); }
+  40%      { transform: translateX(var(--mordisco-x, 0px)); }
+}
+
+.mordiendo .boca { animation: mordisco 0.4s ease-out; }
+
+@keyframes mordisco {
+  0%   { width: 22px; height: 10px; }
+  40%  { width: 30px; height: 22px; background: #141414; border-radius: 4px; }
+  100% { width: 22px; height: 10px; }
+}
