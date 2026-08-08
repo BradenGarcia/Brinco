@@ -397,7 +397,7 @@ function mostrarVentanaEmergente(texto) {
 
   const [xAvatar, yAvatar] = ventanaAvatar.getPosition();
   const [anchoAvatar] = ventanaAvatar.getSize();
-  const area = screen.getPrimaryDisplay().workArea;
+  const area = screen.getDisplayNearestPoint({ x: xAvatar, y: yAvatar }).workArea;
 
   const offsetX = (Math.random() - 0.5) * 80;
   const x = limitar(xAvatar + anchoAvatar / 2 - 130 + offsetX, area.x, area.x + area.width - 260);
@@ -489,6 +489,7 @@ let enModoMaligno = false;
 let temporizadorMaligno = null;
 
 function activarMalignoTemporal() {
+  setCasita(false);
   enModoMaligno = true;
   if (temporizadorMaligno) clearTimeout(temporizadorMaligno);
   temporizadorMaligno = setTimeout(() => { enModoMaligno = false; }, 7000);

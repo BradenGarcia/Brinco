@@ -43,12 +43,18 @@ function cambiarEstado(nuevoEstado) {
   avatar.classList.remove('estado-' + estadoActual);
   avatar.classList.add('estado-' + nuevoEstado);
   estadoActual = nuevoEstado;
+
+  // Garantiza al menos un mordisco por episodio maligno: el intervalo de gestos (20s)
+  // rara vez cae dentro de la ventana activa de maligno (~7s) por si solo.
+  if (nuevoEstado === ESTADOS.MALIGNO && typeof hacerMordisco === 'function') {
+    hacerMordisco();
+  }
 }
 
 function estadoTemporal(nuevoEstado, duracionMs) {
   cambiarEstado(nuevoEstado);
   temporizadorReposo = setTimeout(() => {
-    cambiarEstado(estadoSegunHumor());
+    cambiarEstado(estadoBase());
   }, duracionMs);
 }
 
@@ -67,12 +73,12 @@ let desesperado = false;
 
 window.avatarAPI.alCambiarCasita((enCasita) => {
   dormido = enCasita;
-  cambiarEstado(desesperado ? ESTADOS.DESESPERADO : (dormido ? ESTADOS.DORMIDO : estadoSegunHumor()));
+  cambiarEstado(estadoBase());
 });
 
 window.avatarAPI.alCambiarDesesperado((valor) => {
   desesperado = valor;
-  cambiarEstado(desesperado ? ESTADOS.DESESPERADO : (dormido ? ESTADOS.DORMIDO : estadoSegunHumor()));
+  cambiarEstado(estadoBase());
 });
 
 const UMBRALES = Object.freeze({
@@ -90,12 +96,19 @@ function estadoSegunHumor() {
   return ESTADOS.ENOJADO;
 }
 
+// Estado de "reposo" correcto segun las prioridades actuales: desesperado > dormido > humor.
+// Usar esto (en vez de estadoSegunHumor() a secas) en cualquier fallback/reset para que
+// desesperado/dormido no queden pisados por una reaccion o mensaje que termina.
+function estadoBase() {
+  return desesperado ? ESTADOS.DESESPERADO : (dormido ? ESTADOS.DORMIDO : estadoSegunHumor());
+}
+
 setInterval(() => {
   const ocupado = [ESTADOS.PENSANDO, ESTADOS.HABLANDO, ESTADOS.MALIGNO]
     .includes(estadoActual);
 
   if (!ocupado && !temporizadorReposo && !dormido && !desesperado) {
-    cambiarEstado(estadoSegunHumor());
+    cambiarEstado(estadoBase());
   }
 }, 5000);
 
@@ -115,7 +128,7 @@ function mostrarMensaje(texto, estadoInmediato = ESTADOS.HABLANDO) {
   temporizadorMensaje = setTimeout(() => {
     mensaje.classList.add('oculto');
     if (!panelAbierto) redimensionar(TAM.cerrado);
-    cambiarEstado(estadoSegunHumor());
+    cambiarEstado(estadoBase());
   }, 4200);
 }
 
@@ -161,7 +174,7 @@ function cerrarPanel() {
   panel.classList.add('oculto');
   mensaje.classList.add('oculto');
   redimensionar(TAM.cerrado);
-  cambiarEstado(estadoSegunHumor());
+  cambiarEstado(estadoBase());
 }
 
 function alternarPanel() {
@@ -247,6 +260,8 @@ let lanzX = 0, lanzY = 0;
 let signoAnteriorX = 0;
 let inversionesDireccion = 0;
 let lanzamientosRecientes = [];
+let ultimoClienteX = 0;
+let temporizadorClicSimple = null;
 
 const UMBRAL_INVERSIONES_VOMITO = 8;
 const UMBRAL_INVERSIONES_ENOJO = 4;
@@ -265,10 +280,16 @@ avatar.addEventListener('mousedown', (evento) => {
 });
 
 avatar.addEventListener('dblclick', () => {
+  if (temporizadorClicSimple) {
+    clearTimeout(temporizadorClicSimple);
+    temporizadorClicSimple = null;
+  }
   window.avatarAPI.llamar();
 });
 
 window.addEventListener('mousemove', (evento) => {
+  ultimoClienteX = evento.clientX;
+
   const elemento = document.elementFromPoint(evento.clientX, evento.clientY);
   const zonaUtil = elemento && elemento.closest('#avatar, #panel, #mensaje');
 
@@ -282,7 +303,7 @@ window.addEventListener('mousemove', (evento) => {
     const dx = evento.clientX - centroX;
     const dy = evento.clientY - centroY;
     const distancia = Math.sqrt(dx * dx + dy * dy);
-    const RADIO_NOTAR = 70;
+    const RADIO_NOTAR = 35;
 
     if (distancia < RADIO_NOTAR && distancia > 0) {
       cara.style.setProperty('--nx', ((dx / distancia) * 4) + 'px');
@@ -321,7 +342,11 @@ window.addEventListener('mouseup', (evento) => {
     Math.abs(evento.screenX - inicioX) + Math.abs(evento.screenY - inicioY);
 
   if (movimiento < 5) {
-    alternarPanel();
+    if (temporizadorClicSimple) clearTimeout(temporizadorClicSimple);
+    temporizadorClicSimple = setTimeout(() => {
+      temporizadorClicSimple = null;
+      alternarPanel();
+    }, 250);
     return;
   }
 
@@ -359,7 +384,7 @@ function probabilidadMordisco() {
 function hacerMordisco() {
   const rect = avatar.getBoundingClientRect();
   const centroX = rect.left + rect.width / 2;
-  const direccion = Math.sign(window.innerWidth / 2 - centroX) || 1;
+  const direccion = Math.sign(ultimoClienteX - centroX) || 1;
   avatar.style.setProperty('--mordisco-x', (direccion * 10) + 'px');
   avatar.classList.add('mordiendo');
   setTimeout(() => avatar.classList.remove('mordiendo'), 400);

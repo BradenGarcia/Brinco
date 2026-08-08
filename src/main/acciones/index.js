@@ -50,10 +50,14 @@ const registro = {
   imdb: require('./imdb')
 };
 
+// Ejecutables cuyo proceso es compartido con el sistema o con otras apps: nunca son
+// cerrables via taskkill porque matarlos se lleva por delante mucho mas que "la app".
+const EJECUTABLES_NO_CERRABLES = ['explorer.exe', 'rundll32.exe'];
+
 const nombres = Object.keys(registro).filter((nombre) => registro[nombre].tipo !== 'busqueda');
 const sitiosBusqueda = Object.keys(registro).filter((nombre) => registro[nombre].tipo === 'busqueda');
 const nombresCerrables = Object.keys(registro).filter(
-  (nombre) => registro[nombre].tipo === 'programa' && registro[nombre].ejecutable !== 'explorer.exe'
+  (nombre) => registro[nombre].tipo === 'programa' && !EJECUTABLES_NO_CERRABLES.includes(registro[nombre].ejecutable)
 );
 
 function ejecutar(nombre, consulta) {
@@ -79,6 +83,7 @@ function ejecutar(nombre, consulta) {
 function cerrar(nombre) {
   const accion = registro[nombre];
   if (!accion || accion.tipo !== 'programa') return false;
+  if (EJECUTABLES_NO_CERRABLES.includes(accion.ejecutable)) return false;
 
   exec(`taskkill /IM ${accion.ejecutable} /F`, (error) => {
     if (error) console.error(error.message);
