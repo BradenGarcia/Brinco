@@ -3,11 +3,12 @@ const INTERVALO_MS = 10000;
 
 let intervaloId = null;
 
-function probabilidadDeHablar(afinidad) {
-  return afinidad < 30 ? 0.28 : 0.14;
+function probabilidadDeHablar(afinidad, desesperado) {
+  const base = afinidad < 30 ? 0.28 : 0.14;
+  return desesperado ? Math.min(base * 2, 0.9) : base;
 }
 
-async function tick({ revisarRecordatorios, obtenerAfinidad, hablarPorIniciativa, intentarSorpresa, emitirMensaje, puedeHablar }) {
+async function tick({ revisarRecordatorios, obtenerAfinidad, estaDesesperado, hablarPorIniciativa, intentarSorpresa, emitirMensaje, puedeHablar }) {
   if (!puedeHablar()) return;
 
   const vencidos = revisarRecordatorios();
@@ -29,7 +30,7 @@ async function tick({ revisarRecordatorios, obtenerAfinidad, hablarPorIniciativa
 
   if (intentarSorpresa) intentarSorpresa();
 
-  if (Math.random() >= probabilidadDeHablar(obtenerAfinidad())) return;
+  if (Math.random() >= probabilidadDeHablar(obtenerAfinidad(), estaDesesperado())) return;
 
   const resultado = await hablarPorIniciativa();
 

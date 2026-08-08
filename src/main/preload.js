@@ -33,6 +33,9 @@ contextBridge.exposeInMainWorld('avatarAPI', {
   alCambiarCasita: (callback) =>
     ipcRenderer.on('estado:casita', (evento, enCasita) => callback(enCasita)),
 
+  alCambiarDesesperado: (callback) =>
+    ipcRenderer.on('estado:desesperado', (evento, desesperado) => callback(desesperado)),
+
   alMensajeProactivo: (callback) =>
     ipcRenderer.on('ia:mensaje-proactivo', (evento, resultado) => callback(resultado))
 });

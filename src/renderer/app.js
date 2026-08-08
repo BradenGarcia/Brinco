@@ -23,6 +23,7 @@ const ESTADOS = Object.freeze({
   MALIGNO: 'maligno',
   VOMITANDO: 'vomitando',
   DORMIDO: 'dormido',
+  DESESPERADO: 'desesperado',
   PENSANDO: 'pensando',
   HABLANDO: 'hablando'
 });
@@ -61,10 +62,16 @@ function notificarInteraccion(delta) {
 }
 
 let dormido = false;
+let desesperado = false;
 
 window.avatarAPI.alCambiarCasita((enCasita) => {
   dormido = enCasita;
-  cambiarEstado(dormido ? ESTADOS.DORMIDO : estadoSegunHumor());
+  cambiarEstado(desesperado ? ESTADOS.DESESPERADO : (dormido ? ESTADOS.DORMIDO : estadoSegunHumor()));
+});
+
+window.avatarAPI.alCambiarDesesperado((valor) => {
+  desesperado = valor;
+  cambiarEstado(desesperado ? ESTADOS.DESESPERADO : (dormido ? ESTADOS.DORMIDO : estadoSegunHumor()));
 });
 
 const UMBRALES = Object.freeze({
@@ -86,7 +93,7 @@ setInterval(() => {
   const ocupado = [ESTADOS.PENSANDO, ESTADOS.HABLANDO, ESTADOS.MALIGNO]
     .includes(estadoActual);
 
-  if (!ocupado && !temporizadorReposo && !dormido) {
+  if (!ocupado && !temporizadorReposo && !dormido && !desesperado) {
     cambiarEstado(estadoSegunHumor());
   }
 }, 5000);

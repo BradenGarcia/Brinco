@@ -265,6 +265,27 @@ body {
   border-radius: 0 0 12px 12px;
 }
 
+.estado-desesperado .cuerpo {
+  background: radial-gradient(circle at 33% 28%, #ff9a5c 0%, #e05a00 55%, #7a2c00 100%);
+  animation: sacudirFuerte 0.14s ease-in-out infinite;
+}
+
+@keyframes sacudirFuerte {
+  0%, 100% { transform: rotate(0deg) translate(0, 0); }
+  25%      { transform: rotate(-7deg) translate(-2px, 0); }
+  75%      { transform: rotate(7deg) translate(2px, 0); }
+}
+
+.estado-desesperado .ojo { width: 8px; height: 15px; }
+
+.estado-desesperado .boca {
+  width: 18px;
+  height: 14px;
+  background: #141414;
+  border: none;
+  border-radius: 0 0 50% 50%;
+}
+
 .estado-pensando .cara { transform: translate(-50%, -58%); }
 .estado-pensando .ojo  { height: 6px; }
 

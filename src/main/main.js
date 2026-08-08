@@ -48,6 +48,7 @@ const CUADROS_QUIETO = 70;
 const CUADROS_PREPARANDO = 11;
 const VELOCIDAD_MAX = 60;
 const UMBRAL_TRISTE_MS = 10 * 60 * 1000;
+const UMBRAL_DESESPERADO_MS = 22 * 60 * 1000;
 
 let probabilidadSeguimiento = 0.7;
 
@@ -58,6 +59,7 @@ const CASITA_INSET = 90;
 const UMBRAL_CASITA_MS = 3 * 60 * 1000;
 
 let enCasita = false;
+let desesperado = false;
 
 const FRASES_SORPRESA = [
   '¡Bu! ¿Te asuste?',
@@ -462,6 +464,7 @@ function intentarSorpresa() {
 }
 
 let avisoTristeEnviado = false;
+let avisoDesesperadoEnviado = false;
 
 function setCasita(valor) {
   if (enCasita === valor) return;
@@ -469,10 +472,18 @@ function setCasita(valor) {
   avisarVentana('estado:casita', valor);
 }
 
+function setDesesperado(valor) {
+  if (desesperado === valor) return;
+  desesperado = valor;
+  avisarVentana('estado:desesperado', valor);
+}
+
 function marcarInteraccion() {
   ultimaInteraccionMs = Date.now();
   avisoTristeEnviado = false;
+  avisoDesesperadoEnviado = false;
   setCasita(false);
+  setDesesperado(false);
 }
 
 function ajustarAfinidad(delta) {
@@ -549,6 +560,7 @@ function iniciarAutonomia() {
     },
 
     obtenerAfinidad: () => estadoMemoria.afinidad,
+    estaDesesperado: () => desesperado,
 
     hablarPorIniciativa: async () => {
       procesandoConversacion = true;
@@ -590,13 +602,32 @@ setInterval(() => {
   const segundosInactivo = inactivoMs / 1000;
 
   if (segundosInactivo > 25) ajustarAfinidad(-1.6);
-  if (inactivoMs > UMBRAL_CASITA_MS) setCasita(true);
+
+  if (inactivoMs > UMBRAL_DESESPERADO_MS) {
+    setCasita(false);
+    setDesesperado(true);
+  } else if (inactivoMs > UMBRAL_CASITA_MS) {
+    setCasita(true);
+  }
 
   if (inactivoMs > UMBRAL_TRISTE_MS && !avisoTristeEnviado && !procesandoConversacion) {
     avisoTristeEnviado = true;
     avisarVentana('ia:mensaje-proactivo', {
       ok: true,
       respuesta: 'Hace rato que no me hablas. Te extraño.',
+      emocion: 'triste',
+      acciones: [],
+      recordatorio: null,
+      busqueda: null,
+      quiereExtenderse: false
+    });
+  }
+
+  if (inactivoMs > UMBRAL_DESESPERADO_MS && !avisoDesesperadoEnviado && !procesandoConversacion) {
+    avisoDesesperadoEnviado = true;
+    avisarVentana('ia:mensaje-proactivo', {
+      ok: true,
+      respuesta: '¡¿Dónde estás?! Hace mucho que no me hablas.',
       emocion: 'triste',
       acciones: [],
       recordatorio: null,
