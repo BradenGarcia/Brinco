@@ -340,11 +340,19 @@ ipcMain.on('ventana:redimensionar', (evento, { ancho, alto }) => {
   const [x, y] = ventanaAvatar.getPosition();
   if (!coordenadaSegura(x) || !coordenadaSegura(y)) return;
 
+  const area = screen.getDisplayNearestPoint({ x, y }).workArea;
+  const anchoNuevo = Math.round(ancho);
+  const altoNuevo = Math.round(alto);
+
+  const xNuevo = limitar(x, area.x, Math.max(area.x, area.x + area.width - anchoNuevo));
+  const yNuevo = limitar(y, area.y, Math.max(area.y, area.y + area.height - altoNuevo));
+
   try {
     ventanaAvatar.setBounds({
-      x, y,
-      width: Math.round(ancho),
-      height: Math.round(alto)
+      x: xNuevo,
+      y: yNuevo,
+      width: anchoNuevo,
+      height: altoNuevo
     });
   } catch (error) {
     console.error('No se pudo redimensionar la ventana:', error.message);
