@@ -166,6 +166,7 @@ function abrirPanel() {
   panel.classList.remove('oculto');
   redimensionar(TAM.panel);
   notificarInteraccion(4);
+  window.avatarAPI.notificarPanelAbierto();
   entrada.focus();
 }
 
@@ -174,6 +175,7 @@ function cerrarPanel() {
   panel.classList.add('oculto');
   mensaje.classList.add('oculto');
   redimensionar(TAM.cerrado);
+  window.avatarAPI.notificarPanelCerrado();
   cambiarEstado(estadoBase());
 }
 

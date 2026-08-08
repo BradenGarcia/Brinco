@@ -83,6 +83,7 @@ const DATOS_CURIOSOS = [
 ];
 
 let reboteActivo = true;
+let panelAbiertoRemoto = false;
 let intervaloRebote = null;
 let velocidadX = 3;
 let velocidadY = 0;
@@ -184,7 +185,7 @@ function iniciarRebote() {
   if (intervaloRebote) return;
 
   intervaloRebote = setInterval(() => {
-    if (!ventanaAvatar || ventanaAvatar.isDestroyed() || !reboteActivo) return;
+    if (!ventanaAvatar || ventanaAvatar.isDestroyed() || !reboteActivo || panelAbiertoRemoto) return;
 
     const limites = limitesGlobales();
     if (!limites) return;
@@ -361,6 +362,9 @@ ipcMain.on('ventana:redimensionar', (evento, { ancho, alto }) => {
 
 ipcMain.on('rebote:pausar', () => { reboteActivo = false; });
 ipcMain.on('rebote:reanudar', () => { reboteActivo = true; });
+
+ipcMain.on('panel:abierto', () => { panelAbiertoRemoto = true; });
+ipcMain.on('panel:cerrado', () => { panelAbiertoRemoto = false; });
 
 ipcMain.on('rebote:impulsar', (evento, { vx, vy }) => {
   velocidadX = numeroValido(vx) ? limitar(vx, -VELOCIDAD_MAX, VELOCIDAD_MAX) : 0;

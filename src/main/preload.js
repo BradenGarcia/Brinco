@@ -15,6 +15,8 @@ contextBridge.exposeInMainWorld('avatarAPI', {
 
   conversar: (datos) => ipcRenderer.invoke('ia:conversar', datos),
   registrarInteraccion: (delta) => ipcRenderer.send('interaccion:registrar', { delta }),
+  notificarPanelAbierto: () => ipcRenderer.send('panel:abierto'),
+  notificarPanelCerrado: () => ipcRenderer.send('panel:cerrado'),
   mostrarMenu: () => ipcRenderer.send('menu:mostrar'),
   cerrarApp: () => ipcRenderer.send('app:cerrar'),
 
