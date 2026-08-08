@@ -1,27 +1,44 @@
-// Carga el .env y mete sus valores en process.env.
-// Va PRIMERO de todo: si se cargara despues, las variables
-// todavia no existirian cuando otro modulo las necesite.
+// main.js: proceso principal de Electron; dueño del estado, la fisica y la ventana.
 require('dotenv').config();
 
-const { app, BrowserWindow, ipcMain, screen } = require('electron');
+const { app, BrowserWindow, ipcMain, screen, Menu, globalShortcut } = require('electron');
 const path = require('path');
-const { exec } = require('child_process');
-
-// Nuestro modulo de IA.
 const { conversar } = require('./ia');
+const memoriaModulo = require('./memoria');
+const contextoModulo = require('./contexto');
+const autonomiaModulo = require('./autonomia');
+const acciones = require('./acciones');
+
+process.on('uncaughtException', (error) => {
+  console.error('Excepcion no capturada:', error.message);
+});
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+  return;
+}
+
+app.on('second-instance', () => {
+  if (ventanaAvatar && !ventanaAvatar.isDestroyed()) {
+    ventanaAvatar.focus();
+  }
+});
 
 let ventanaAvatar = null;
+let estadoMemoria = null;
+let procesandoConversacion = false;
+let ultimaInteraccionMs = Date.now();
+let contadorParaResumen = 0;
+const INTERCAMBIOS_PARA_RESUMEN = 6;
 
-const APPS_PERMITIDAS = {
-  calculadora: 'start calc',
-  notas: 'start notepad',
-  navegador: 'start msedge',
-  explorador: 'start explorer'
+const PESO_EMOCION = {
+  euforico: 14,
+  feliz: 7,
+  triste: -6,
+  obsesivo: -3,
+  enojado: -12,
+  maligno: -4
 };
-
-// ============================================
-// FISICA
-// ============================================
 
 const GRAVEDAD = 0.7;
 const REBOTE = 0.72;
@@ -29,14 +46,37 @@ const FRICCION_AIRE = 0.995;
 const FRICCION_PISO = 0.93;
 const CUADROS_QUIETO = 70;
 const CUADROS_PREPARANDO = 11;
-
-// Techo de velocidad. Sin esto, un lanzamiento muy brusco puede
-// mandar la pelota a coordenadas absurdas de las que no vuelve.
 const VELOCIDAD_MAX = 60;
+const PROBABILIDAD_BUSCAR_CURSOR = 0.7;
+const UMBRAL_TRISTE_MS = 10 * 60 * 1000;
+const CASITA_INSET = 90;
+const UMBRAL_CASITA_MS = 3 * 60 * 1000;
+
+let enCasita = false;
+
+const FRASES_SORPRESA = [
+  '¡Bu! ¿Te asuste?',
+  'Te estaba mirando.',
+  'No te vayas.',
+  '¿Te olvidaste de mi?',
+  'Sigo aca.'
+];
+
+const DATOS_CURIOSOS = [
+  'Te traje algo: los pulpos tienen tres corazones.',
+  'Te traje algo: la miel nunca se echa a perder.',
+  'Te traje algo: un dia en Venus dura mas que un año en Venus.',
+  'Te traje algo: los flamencos nacen grises, no rosas.',
+  'Te traje algo: las nutrias duermen tomadas de la mano.',
+  'Te traje algo: hay mas arboles en la Tierra que estrellas en la Via Lactea.',
+  'Te traje algo: los caracoles pueden dormir hasta tres años.',
+  'Te traje algo: el sonido no viaja en el espacio.',
+  'Te traje algo: las jirafas duermen menos de dos horas por dia.',
+  'Te traje algo: un grupo de flamencos se llama "flamboyance".'
+];
 
 let reboteActivo = true;
 let intervaloRebote = null;
-
 let velocidadX = 3;
 let velocidadY = 0;
 let cuadrosEnPiso = 0;
@@ -48,24 +88,33 @@ function avisarVentana(canal, datos) {
   }
 }
 
-// Number.isFinite descarta NaN, Infinity y -Infinity de una sola vez.
-// Es mas seguro que el isFinite() global, que convierte strings.
 function numeroValido(n) {
   return typeof n === 'number' && Number.isFinite(n);
 }
 
-// Mantiene un valor dentro de un rango. Patron muy comun en fisica.
+const COORDENADA_MAXIMA = 100000;
+
+function coordenadaSegura(n) {
+  return numeroValido(n) && Math.abs(n) <= COORDENADA_MAXIMA;
+}
+
+function moverVentanaSeguro(x, y) {
+  if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
+  if (!coordenadaSegura(x) || !coordenadaSegura(y)) return;
+
+  try {
+    ventanaAvatar.setPosition(Math.round(x), Math.round(y));
+  } catch (error) {
+    console.error('No se pudo mover la ventana:', error.message);
+  }
+}
+
 function limitar(valor, minimo, maximo) {
   return Math.max(minimo, Math.min(maximo, valor));
 }
 
-// Rectangulo que abarca todas las pantallas, para poder cruzar de monitor.
-// Si por cualquier motivo la lista viene vacia o con datos raros,
-// devolvemos null y quien llame decide que hacer. Nunca devolvemos
-// Infinity, que era exactamente lo que rompia setPosition.
 function limitesGlobales() {
   const pantallas = screen.getAllDisplays();
-
   if (!pantallas || pantallas.length === 0) return null;
 
   let minX = Infinity;
@@ -74,13 +123,11 @@ function limitesGlobales() {
   for (const pantalla of pantallas) {
     const area = pantalla.workArea;
     if (!area || !numeroValido(area.x) || !numeroValido(area.width)) continue;
-
     minX = Math.min(minX, area.x);
     maxX = Math.max(maxX, area.x + area.width);
   }
 
   if (!numeroValido(minX) || !numeroValido(maxX)) return null;
-
   return { minX, maxX };
 }
 
@@ -99,6 +146,33 @@ function bordesVerticales(centroX, centroY, altoVentana) {
   };
 }
 
+function direccionHaciaCursor(x, ancho) {
+  const cursor = screen.getCursorScreenPoint();
+  const signo = Math.sign(cursor.x - (x + ancho / 2));
+  return signo === 0 ? 1 : signo;
+}
+
+function posicionCasita() {
+  const area = screen.getPrimaryDisplay().workArea;
+  return { x: area.x + area.width - CASITA_INSET, y: area.y + area.height - CASITA_INSET };
+}
+
+function direccionHaciaCasita(x, ancho) {
+  const casita = posicionCasita();
+  const signo = Math.sign(casita.x - (x + ancho / 2));
+  return signo === 0 ? 1 : signo;
+}
+
+function energiaSegunAfinidad() {
+  if (!estadoMemoria) return 1;
+  const a = estadoMemoria.afinidad;
+  if (a >= 85) return 1.5;
+  if (a >= 40) return 1;
+  if (a >= 18) return 0.8;
+  if (a >= 8) return 0.65;
+  return 0.5;
+}
+
 function iniciarRebote() {
   if (intervaloRebote) return;
 
@@ -106,7 +180,7 @@ function iniciarRebote() {
     if (!ventanaAvatar || ventanaAvatar.isDestroyed() || !reboteActivo) return;
 
     const limites = limitesGlobales();
-    if (!limites) return;  // saltamos este cuadro, no rompemos nada
+    if (!limites) return;
 
     const [x, y] = ventanaAvatar.getPosition();
     const [ancho, alto] = ventanaAvatar.getSize();
@@ -116,7 +190,6 @@ function iniciarRebote() {
     const { minX, maxX } = limites;
     const { piso, techo } = bordesVerticales(x + ancho / 2, y + alto / 2, alto);
 
-    // Si alguna velocidad se corrompio, la reseteamos en vez de propagar el error.
     if (!numeroValido(velocidadX)) velocidadX = 0;
     if (!numeroValido(velocidadY)) velocidadY = 0;
 
@@ -130,17 +203,23 @@ function iniciarRebote() {
         cuadrosPreparando--;
 
         if (cuadrosPreparando === 0) {
-          const dado = Math.random();
+          const energia = energiaSegunAfinidad();
+          const dado = enCasita ? 0 : Math.random();
+          const direccion = enCasita
+            ? direccionHaciaCasita(x, ancho)
+            : Math.random() < PROBABILIDAD_BUSCAR_CURSOR
+              ? direccionHaciaCursor(x, ancho)
+              : (Math.random() < 0.5 ? -1 : 1);
 
           if (dado < 0.45) {
-            velocidadY = -(9 + Math.random() * 4);
-            velocidadX = (Math.random() - 0.5) * 7;
+            velocidadY = -(9 + Math.random() * 4) * energia;
+            velocidadX = direccion * Math.random() * 3.5 * energia;
           } else if (dado < 0.85) {
-            velocidadY = -(16 + Math.random() * 6);
-            velocidadX = (Math.random() - 0.5) * 15;
+            velocidadY = -(16 + Math.random() * 6) * energia;
+            velocidadX = direccion * Math.random() * 7.5 * energia;
           } else {
-            velocidadY = -(25 + Math.random() * 8);
-            velocidadX = (Math.random() - 0.5) * 26;
+            velocidadY = -(25 + Math.random() * 8) * energia;
+            velocidadX = direccion * Math.random() * 13 * energia;
           }
 
           avisarVentana('fisica:salto');
@@ -148,7 +227,7 @@ function iniciarRebote() {
         }
       } else {
         cuadrosEnPiso++;
-        const espera = CUADROS_QUIETO + Math.random() * 90;
+        const espera = enCasita ? 6 : (CUADROS_QUIETO + Math.random() * 90) / energiaSegunAfinidad();
 
         if (cuadrosEnPiso > espera) {
           cuadrosPreparando = CUADROS_PREPARANDO;
@@ -187,21 +266,23 @@ function iniciarRebote() {
       if (impacto > 5) avisarVentana('fisica:rebote', { impacto });
     }
 
-    // Ultima red de seguridad antes de tocar la ventana.
-    if (!numeroValido(nuevoX) || !numeroValido(nuevoY)) {
+    if (!coordenadaSegura(nuevoX) || !coordenadaSegura(nuevoY)) {
       velocidadX = 0;
       velocidadY = 0;
       return;
     }
 
-    ventanaAvatar.setPosition(Math.round(nuevoX), Math.round(nuevoY));
+    moverVentanaSeguro(nuevoX, nuevoY);
 
   }, 16);
 }
 
-// ============================================
-// VENTANA
-// ============================================
+function mostrarMenuContextual() {
+  const menu = Menu.buildFromTemplate([
+    { label: 'Salir de Verity', click: () => app.quit() }
+  ]);
+  menu.popup({ window: ventanaAvatar });
+}
 
 function crearVentana() {
   ventanaAvatar = new BrowserWindow({
@@ -226,6 +307,8 @@ function crearVentana() {
   ventanaAvatar.webContents.on('did-finish-load', () => {
     ventanaAvatar.setIgnoreMouseEvents(true, { forward: true });
     iniciarRebote();
+    iniciarAutonomia();
+    avisarVentana('estado:afinidad', Math.round(estadoMemoria.afinidad));
   });
 
   ventanaAvatar.on('closed', () => {
@@ -233,38 +316,32 @@ function crearVentana() {
   });
 }
 
-// ============================================
-// IPC
-// ============================================
-
-ipcMain.handle('sistema:abrir-app', (evento, nombreApp) => {
-  const comando = APPS_PERMITIDAS[nombreApp];
-
-  if (!comando) {
-    console.warn('App no permitida:', nombreApp);
-    return { ok: false, mensaje: 'Aplicacion no permitida' };
-  }
-
-  exec(comando, (error) => {
-    if (error) console.error('Error al ejecutar:', error.message);
-  });
-
-  return { ok: true, mensaje: 'Abriendo ' + nombreApp };
-});
-
 ipcMain.on('ventana:mover', (evento, { x, y }) => {
-  if (!ventanaAvatar || !numeroValido(x) || !numeroValido(y)) return;
-  ventanaAvatar.setPosition(Math.round(x), Math.round(y));
+  moverVentanaSeguro(x, y);
 });
+
+const TAMANO_MAXIMO = 5000;
+
+function tamanoSeguro(n) {
+  return numeroValido(n) && n > 0 && n <= TAMANO_MAXIMO;
+}
 
 ipcMain.on('ventana:redimensionar', (evento, { ancho, alto }) => {
-  if (!ventanaAvatar || !numeroValido(ancho) || !numeroValido(alto)) return;
+  if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
+  if (!tamanoSeguro(ancho) || !tamanoSeguro(alto)) return;
+
   const [x, y] = ventanaAvatar.getPosition();
-  ventanaAvatar.setBounds({
-    x, y,
-    width: Math.round(ancho),
-    height: Math.round(alto)
-  });
+  if (!coordenadaSegura(x) || !coordenadaSegura(y)) return;
+
+  try {
+    ventanaAvatar.setBounds({
+      x, y,
+      width: Math.round(ancho),
+      height: Math.round(alto)
+    });
+  } catch (error) {
+    console.error('No se pudo redimensionar la ventana:', error.message);
+  }
 });
 
 ipcMain.on('rebote:pausar', () => { reboteActivo = false; });
@@ -277,29 +354,234 @@ ipcMain.on('rebote:impulsar', (evento, { vx, vy }) => {
   cuadrosPreparando = 0;
 });
 
-// Puente entre la ventana y el modelo de IA.
-// La clave nunca sale de este proceso: el renderer manda texto
-// y recibe texto, sin enterarse jamas de la credencial.
-ipcMain.handle('ia:conversar', async (evento, { mensaje, historial, afinidad }) => {
+function ejecutarAcciones(lista) {
+  if (!Array.isArray(lista)) return;
+  for (const nombre of lista) acciones.ejecutar(nombre);
+}
 
-  const resultado = await conversar({ mensaje, historial, afinidad });
+function ejecutarBusqueda(busqueda) {
+  if (!busqueda) return;
+  acciones.ejecutar(busqueda.sitio, busqueda.consulta);
+}
 
-  // Si el modelo pidio una accion, la validamos contra la MISMA
-  // whitelist de siempre. El modelo puede pedir; solo nosotros ejecutamos.
-  if (resultado.accion && resultado.accion !== 'ninguna') {
-    const comando = APPS_PERMITIDAS[resultado.accion];
+function mostrarVentanaEmergente(texto) {
+  const area = screen.getPrimaryDisplay().workArea;
+  const x = area.x + Math.random() * Math.max(1, area.width - 260);
+  const y = area.y + Math.random() * Math.max(1, area.height - 110);
 
-    if (comando) {
-      exec(comando, (error) => {
-        if (error) console.error('Error al ejecutar:', error.message);
-      });
-    } else {
-      console.warn('El modelo pidio una accion invalida:', resultado.accion);
-      resultado.accion = 'ninguna';
-    }
+  const emergente = new BrowserWindow({
+    width: 260,
+    height: 110,
+    x: Math.round(x),
+    y: Math.round(y),
+    frame: false,
+    transparent: true,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    hasShadow: false,
+    focusable: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false }
+  });
+
+  const html = `<!doctype html><html><body style="margin:0;font-family:'Courier New',monospace;background:rgba(16,15,8,0.95);color:#f5c400;border:1px solid rgba(245,196,0,0.55);border-radius:6px;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;font-size:12px;line-height:1.4;padding:0 12px;box-sizing:border-box;">${texto}</body></html>`;
+  emergente.loadURL('data:text/html,' + encodeURIComponent(html));
+
+  setTimeout(() => {
+    if (!emergente.isDestroyed()) emergente.close();
+  }, 5000);
+}
+
+function crearHijito() {
+  if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
+
+  const [xPadre, yPadre] = ventanaAvatar.getPosition();
+  const offset = (Math.random() - 0.5) * 160;
+
+  const hijito = new BrowserWindow({
+    width: 50,
+    height: 50,
+    x: Math.round(xPadre + offset),
+    y: Math.round(yPadre + 20),
+    transparent: true,
+    frame: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    resizable: false,
+    hasShadow: false,
+    focusable: false,
+    webPreferences: { contextIsolation: true, nodeIntegration: false }
+  });
+
+  const html = '<!doctype html><html><body style="margin:0;overflow:hidden;background:transparent;">' +
+    '<div style="width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 33% 28%,#ffe95c 0%,#f5c400 55%,#b98d00 100%);animation:hijitoSalta 0.6s ease-in-out infinite alternate;"></div>' +
+    '<style>@keyframes hijitoSalta{from{transform:translateY(0)}to{transform:translateY(-14px)}}</style></body></html>';
+  hijito.loadURL('data:text/html,' + encodeURIComponent(html));
+
+  setTimeout(() => {
+    if (!hijito.isDestroyed()) hijito.close();
+  }, 25000);
+}
+
+function intentarSorpresa() {
+  const dado = Math.random();
+
+  if (dado < 0.06) {
+    mostrarVentanaEmergente(FRASES_SORPRESA[Math.floor(Math.random() * FRASES_SORPRESA.length)]);
+  } else if (dado < 0.1) {
+    crearHijito();
+  } else if (dado < 0.16) {
+    mostrarVentanaEmergente(DATOS_CURIOSOS[Math.floor(Math.random() * DATOS_CURIOSOS.length)]);
   }
+}
 
-  return resultado;
+let avisoTristeEnviado = false;
+
+function setCasita(valor) {
+  if (enCasita === valor) return;
+  enCasita = valor;
+  avisarVentana('estado:casita', valor);
+}
+
+function marcarInteraccion() {
+  ultimaInteraccionMs = Date.now();
+  avisoTristeEnviado = false;
+  setCasita(false);
+}
+
+function ajustarAfinidad(delta) {
+  if (!estadoMemoria) return;
+  estadoMemoria.afinidad = limitar(estadoMemoria.afinidad + delta, 0, 100);
+  memoriaModulo.guardar(estadoMemoria);
+  avisarVentana('estado:afinidad', Math.round(estadoMemoria.afinidad));
+}
+
+ipcMain.handle('ia:conversar', async (evento, { mensaje, historial, quiereExtenderPermiso }) => {
+  procesandoConversacion = true;
+  marcarInteraccion();
+
+  try {
+    const contexto = await contextoModulo.obtenerVentanaActiva();
+
+    const resultado = await conversar({
+      mensaje,
+      historial,
+      afinidad: Math.round(estadoMemoria.afinidad),
+      memoria: { resumen: estadoMemoria.resumen, hechos: estadoMemoria.hechos },
+      contexto,
+      permitirExtenderse: !!quiereExtenderPermiso
+    });
+
+    ejecutarAcciones(resultado.acciones);
+    ejecutarBusqueda(resultado.busqueda);
+
+    if (resultado.recordatorio) {
+      memoriaModulo.agregarRecordatorio(
+        estadoMemoria,
+        resultado.recordatorio.texto,
+        resultado.recordatorio.minutos
+      );
+    }
+
+    if (resultado.ok) {
+      ajustarAfinidad(3 + (PESO_EMOCION[resultado.emocion] || 0));
+
+      contadorParaResumen++;
+      if (contadorParaResumen >= INTERCAMBIOS_PARA_RESUMEN) {
+        contadorParaResumen = 0;
+
+        const intercambios = [
+          ...(historial || []),
+          { role: 'user', content: mensaje },
+          { role: 'assistant', content: resultado.respuesta }
+        ];
+
+        await memoriaModulo.actualizarResumen(estadoMemoria, intercambios);
+      }
+    }
+
+    memoriaModulo.guardar(estadoMemoria);
+    return resultado;
+
+  } finally {
+    procesandoConversacion = false;
+  }
+});
+
+function iniciarAutonomia() {
+  autonomiaModulo.iniciar({
+    revisarRecordatorios: () => {
+      const vencidos = memoriaModulo.recordatoriosVencidos(estadoMemoria);
+
+      for (const recordatorio of vencidos) {
+        memoriaModulo.quitarRecordatorio(estadoMemoria, recordatorio.id);
+      }
+
+      if (vencidos.length > 0) memoriaModulo.guardar(estadoMemoria);
+      return vencidos;
+    },
+
+    obtenerAfinidad: () => estadoMemoria.afinidad,
+
+    hablarPorIniciativa: async () => {
+      procesandoConversacion = true;
+
+      try {
+        const contexto = await contextoModulo.obtenerVentanaActiva();
+
+        const resultado = await conversar({
+          mensaje: '',
+          historial: [],
+          afinidad: Math.round(estadoMemoria.afinidad),
+          memoria: { resumen: estadoMemoria.resumen, hechos: estadoMemoria.hechos },
+          contexto,
+          autonomo: true
+        });
+
+        if (resultado.ok) {
+          ejecutarAcciones(resultado.acciones);
+          ejecutarBusqueda(resultado.busqueda);
+          ajustarAfinidad(PESO_EMOCION[resultado.emocion] || 0);
+        }
+
+        return resultado;
+
+      } finally {
+        procesandoConversacion = false;
+      }
+    },
+
+    intentarSorpresa,
+    emitirMensaje: (resultado) => avisarVentana('ia:mensaje-proactivo', resultado),
+    puedeHablar: () => !procesandoConversacion
+  });
+}
+
+setInterval(() => {
+  const inactivoMs = Date.now() - ultimaInteraccionMs;
+  const segundosInactivo = inactivoMs / 1000;
+
+  if (segundosInactivo > 25) ajustarAfinidad(-1.6);
+  if (inactivoMs > UMBRAL_CASITA_MS) setCasita(true);
+
+  if (inactivoMs > UMBRAL_TRISTE_MS && !avisoTristeEnviado && !procesandoConversacion) {
+    avisoTristeEnviado = true;
+    avisarVentana('ia:mensaje-proactivo', {
+      ok: true,
+      respuesta: 'Hace rato que no me hablas. Te extraño.',
+      emocion: 'triste',
+      acciones: [],
+      recordatorio: null,
+      busqueda: null,
+      quiereExtenderse: false
+    });
+  }
+}, 5000);
+
+ipcMain.on('interaccion:registrar', (evento, { delta }) => {
+  if (!numeroValido(delta)) return;
+  marcarInteraccion();
+  ajustarAfinidad(delta);
 });
 
 ipcMain.on('ventana:clics-si', () => {
@@ -310,9 +592,21 @@ ipcMain.on('ventana:clics-no', () => {
   if (ventanaAvatar) ventanaAvatar.setIgnoreMouseEvents(true, { forward: true });
 });
 
+ipcMain.on('menu:mostrar', () => {
+  mostrarMenuContextual();
+});
+
 ipcMain.on('app:cerrar', () => { app.quit(); });
 
-app.whenReady().then(crearVentana);
+app.whenReady().then(() => {
+  estadoMemoria = memoriaModulo.cargar();
+  crearVentana();
+  globalShortcut.register('Control+Alt+Q', () => app.quit());
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+});
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit();

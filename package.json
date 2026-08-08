@@ -15,6 +15,13 @@
     "electron@33.4.11": true
   },
   "dependencies": {
+    "active-win": "^8.2.1",
     "dotenv": "^17.4.2"
+  },
+  "lavamoat": {
+    "allowScripts": {
+      "active-win#8.2.1": true,
+      "electron#33.4.11": true
+    }
   }
 }

@@ -1,9 +1,7 @@
+// preload.js: unico puente entre el renderer y el proceso principal.
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('avatarAPI', {
-
-  abrirApp: (nombreApp) => ipcRenderer.invoke('sistema:abrir-app', nombreApp),
-
   moverVentana: (x, y) => ipcRenderer.send('ventana:mover', { x, y }),
   redimensionar: (ancho, alto) => ipcRenderer.send('ventana:redimensionar', { ancho, alto }),
 
@@ -14,13 +12,11 @@ contextBridge.exposeInMainWorld('avatarAPI', {
   permitirClics: () => ipcRenderer.send('ventana:clics-si'),
   ignorarClics: () => ipcRenderer.send('ventana:clics-no'),
 
-  // Envia un mensaje al modelo y espera su respuesta.
   conversar: (datos) => ipcRenderer.invoke('ia:conversar', datos),
+  registrarInteraccion: (delta) => ipcRenderer.send('interaccion:registrar', { delta }),
+  mostrarMenu: () => ipcRenderer.send('menu:mostrar'),
+  cerrarApp: () => ipcRenderer.send('app:cerrar'),
 
-  // --- Suscripciones a eventos que llegan DESDE el proceso principal ---
-  // Fijate que nunca pasamos el objeto 'evento' al callback: ese objeto
-  // trae referencias internas de Electron y filtrarlo romperia el
-  // aislamiento. Solo dejamos pasar los datos limpios.
   alRebotar: (callback) =>
     ipcRenderer.on('fisica:rebote', (evento, datos) => callback(datos)),
 
@@ -30,6 +26,12 @@ contextBridge.exposeInMainWorld('avatarAPI', {
   alSaltar: (callback) =>
     ipcRenderer.on('fisica:salto', () => callback()),
 
-  cerrar: () => ipcRenderer.send('app:cerrar')
+  alCambiarAfinidad: (callback) =>
+    ipcRenderer.on('estado:afinidad', (evento, afinidad) => callback(afinidad)),
 
+  alCambiarCasita: (callback) =>
+    ipcRenderer.on('estado:casita', (evento, enCasita) => callback(enCasita)),
+
+  alMensajeProactivo: (callback) =>
+    ipcRenderer.on('ia:mensaje-proactivo', (evento, resultado) => callback(resultado))
 });

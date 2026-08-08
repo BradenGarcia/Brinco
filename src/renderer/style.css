@@ -1,3 +1,4 @@
+/* style.css: apariencia del avatar, sus emociones y el chat. */
 body {
   margin: 0;
   padding: 0;
@@ -14,10 +15,6 @@ body {
   padding-top: 18px;
 }
 
-/* ============================================
-   LA ESFERA
-   ============================================ */
-
 #avatar {
   position: relative;
   width: 90px;
@@ -29,13 +26,8 @@ body {
   width: 90px;
   height: 90px;
   border-radius: 50%;
-
-  /* Todo el volumen se logra con el degradado interno.
-     Sin box-shadow exterior: en una ventana transparente
-     una sombra proyectada se ve como una mancha flotante. */
   background: radial-gradient(circle at 33% 28%, #ffe95c 0%, #f5c400 55%, #b98d00 100%);
   box-shadow: none;
-
   position: relative;
   overflow: hidden;
   transform-origin: 50% 100%;
@@ -84,10 +76,6 @@ body {
   transition: all 0.2s ease;
 }
 
-/* ============================================
-   SQUASH & STRETCH
-   ============================================ */
-
 .preparando .cuerpo { animation: agacharse 0.19s ease-out forwards; }
 @keyframes agacharse { to { transform: scaleX(1.18) scaleY(0.8); } }
 
@@ -106,20 +94,12 @@ body {
   100% { transform: scaleX(1) scaleY(1); }
 }
 
-/* ============================================
-   FELIZ (normal)
-   ============================================ */
-
 .estado-feliz .parpado { animation: pestanear 5s infinite; }
 
 @keyframes pestanear {
   0%, 95%, 100% { top: -100%; }
   97%           { top: 0; }
 }
-
-/* ============================================
-   EUFORICO
-   ============================================ */
 
 .estado-euforico .cuerpo {
   background: radial-gradient(circle at 33% 28%, #fff9a0 0%, #ffd919 55%, #cfa300 100%);
@@ -141,10 +121,6 @@ body {
 
 .estado-euforico .parpado { display: none; }
 
-/* ============================================
-   TRISTE
-   ============================================ */
-
 .estado-triste .cuerpo {
   background: radial-gradient(circle at 33% 28%, #ddcb60 0%, #bfa42a 55%, #8a7200 100%);
   filter: saturate(0.7);
@@ -163,16 +139,11 @@ body {
   border-radius: 26px 26px 0 0;
 }
 
-/* ============================================
-   OBSESIVO
-   ============================================ */
-
 .estado-obsesivo .cuerpo {
   background: radial-gradient(circle at 33% 28%, #eed76e 0%, #d2b000 55%, #786000 100%);
   animation: latir 1.7s ease-in-out infinite;
 }
 
-/* Latido rojo INTERNO, para no proyectar nada afuera */
 @keyframes latir {
   0%, 100% { box-shadow: none; }
   50%      { box-shadow: inset 0 0 22px rgba(200, 40, 40, 0.55); }
@@ -187,10 +158,6 @@ body {
   border: none;
   border-radius: 2px;
 }
-
-/* ============================================
-   ENOJADO
-   ============================================ */
 
 .estado-enojado .cuerpo {
   background: radial-gradient(circle at 33% 28%, #ffc55c 0%, #e08000 55%, #8f4a00 100%);
@@ -214,10 +181,6 @@ body {
   border-top: 4px solid #141414;
   border-radius: 24px 24px 0 0;
 }
-
-/* ============================================
-   MALIGNO
-   ============================================ */
 
 .estado-maligno .cuerpo {
   background: radial-gradient(circle at 33% 28%, #ffe95c 0%, #eeae00 55%, #7a5200 100%);
@@ -255,8 +218,6 @@ body {
   overflow: hidden;
 }
 
-/* Dientes: un degradado que se repite. Bandas blancas separadas
-   por lineas negras, sin necesidad de imagenes. */
 .estado-maligno .boca::before,
 .estado-maligno .boca::after {
   content: '';
@@ -273,9 +234,36 @@ body {
 .estado-maligno .boca::before { top: 0;    height: 8px; }
 .estado-maligno .boca::after  { bottom: 0; height: 7px; }
 
-/* ============================================
-   PENSANDO / HABLANDO
-   ============================================ */
+.estado-vomitando .cuerpo { animation: vomitar 0.5s ease-in-out 3; }
+@keyframes vomitar {
+  0%, 100% { transform: scaleX(1) scaleY(1) translateY(0); }
+  50%      { transform: scaleX(1.1) scaleY(0.85) translateY(6px); }
+}
+
+.estado-vomitando .ojo { height: 3px; border-radius: 2px; }
+
+.estado-vomitando .boca {
+  width: 22px;
+  height: 22px;
+  background: #141414;
+  border: none;
+  border-radius: 0 0 50% 50%;
+}
+
+.estado-dormido .cuerpo {
+  filter: saturate(0.75) brightness(0.9);
+  transition: filter 1.2s ease;
+}
+
+.estado-dormido .parpado { top: 0; }
+
+.estado-dormido .boca {
+  width: 20px;
+  height: 6px;
+  background: transparent;
+  border-bottom: 2px solid #141414;
+  border-radius: 0 0 20px 20px;
+}
 
 .estado-pensando .cara { transform: translate(-50%, -58%); }
 .estado-pensando .ojo  { height: 10px; }
@@ -304,10 +292,6 @@ body {
     border-radius: 12px 12px 30px 30px;
   }
 }
-
-/* ============================================
-   BURBUJA
-   ============================================ */
 
 .burbuja {
   position: absolute;
@@ -341,10 +325,6 @@ body {
   30%           { transform: translateY(-4px); opacity: 1; }
 }
 
-/* ============================================
-   MENSAJE
-   ============================================ */
-
 #mensaje {
   margin-top: 12px;
   max-width: 250px;
@@ -365,42 +345,19 @@ body {
   background: rgba(14, 6, 6, 0.96);
 }
 
-/* ============================================
-   PANEL Y VISOR
-   ============================================ */
-
-#panel, #galeria {
+#panel {
   margin-top: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
   width: 190px;
 }
 
-/* CLAVE: estos selectores combinan ID + clase, asi que pesan mas
-   que "#panel" solo y logran ocultar de verdad.
-   Antes ".oculto" perdia contra "#panel" y nada se ocultaba. */
 #panel.oculto,
-#galeria.oculto,
 #mensaje.oculto {
   display: none;
 }
 
-.galeria-titulo {
-  color: #f5c400;
-  font-size: 11px;
-  letter-spacing: 2px;
-  text-align: center;
-  margin-bottom: 3px;
-}
-
-.galeria-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-}
-
 #entrada {
+  width: 100%;
+  box-sizing: border-box;
   padding: 7px 10px;
   border: 1px solid rgba(245, 196, 0, 0.4);
   border-radius: 4px;
@@ -413,31 +370,3 @@ body {
 
 #entrada::placeholder { color: rgba(245, 196, 0, 0.4); }
 #entrada:focus { border-color: rgba(245, 196, 0, 0.9); }
-
-button {
-  padding: 7px 10px;
-  border: 1px solid rgba(245, 196, 0, 0.4);
-  border-radius: 4px;
-  background: rgba(18, 16, 8, 0.93);
-  color: #f5c400;
-  cursor: pointer;
-  font-family: "Courier New", monospace;
-  font-size: 11px;
-  letter-spacing: 0.5px;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-button:hover {
-  background: rgba(60, 50, 12, 0.96);
-  border-color: rgba(245, 196, 0, 0.9);
-}
-
-button.activo {
-  background: rgba(245, 196, 0, 0.22);
-  border-color: rgba(245, 196, 0, 1);
-}
-
-#btn-cerrar {
-  color: #ff7a7a;
-  border-color: rgba(200, 60, 60, 0.4);
-}
