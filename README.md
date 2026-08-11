@@ -31,12 +31,12 @@ Asistente de escritorio con personaje animado 2D, construido con Electron. Vive 
 ## Instalación
 
 ```bash
-git clone https://github.com/<tu-usuario>/verity.git
-cd verity
+git clone https://github.com/BradenGarcia/Verity.git
+cd Verity
 npm install
 ```
 
-Crea un archivo `.env` en la raíz del proyecto (este archivo **no se sube al repositorio**, está en `.gitignore`):
+Crea un archivo `.env` en la raíz del proyecto (este archivo no se sube al repositorio, está en `.gitignore`):
 
 ```
 GROQ_API_KEY=tu_api_key_aqui
@@ -52,18 +52,18 @@ npm start
 ## Estructura del proyecto
 
 ```
-verity/
+Verity/
 ├── src/
-│   ├── main/           # Proceso principal de Electron (estado, física, ventana)
-│   │   ├── acciones/    # Acciones ejecutables del sistema (una responsabilidad por archivo)
-│   │   ├── ia.js         # Integración con Groq
-│   │   ├── memoria.js     # Persistencia de memoria/afinidad
-│   │   ├── contexto.js     # Contexto de conversación
-│   │   ├── autonomia.js     # Comportamiento espontáneo
-│   │   └── main.js          # Punto de entrada del proceso principal
-│   └── renderer/        # Interfaz del personaje (HTML/CSS/JS)
-├── docs/               # Documentación técnica del proyecto
-└── .env                # Variables de entorno (no versionado)
+│   ├── main/                 # Proceso principal de Electron (estado, física, ventana)
+│   │   ├── acciones/         # Acciones ejecutables del sistema (una responsabilidad por archivo)
+│   │   ├── ia.js              # Integración con Groq
+│   │   ├── memoria.js         # Persistencia de memoria/afinidad
+│   │   ├── contexto.js        # Contexto de conversación
+│   │   ├── autonomia.js       # Comportamiento espontáneo
+│   │   └── main.js            # Punto de entrada del proceso principal
+│   └── renderer/              # Interfaz del personaje (HTML/CSS/JS)
+├── docs/                      # Documentación técnica del proyecto
+└── .env                       # Variables de entorno (no versionado)
 ```
 
 ## Seguridad
