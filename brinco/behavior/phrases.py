@@ -1,23 +1,5 @@
-"""Frases fijas de Brinco y una "bolsa" para no repetirlas seguido."""
+"""Frases fijas de respaldo (cuando no hay IA) y una "bolsa" para no repetirlas seguido."""
 import random
-
-SURPRISE_PHRASES = [
-    "¡Bu! ¿Te asusté?",
-    "Te estaba mirando.",
-    "No te vayas.",
-    "¿Te olvidaste de mí?",
-    "Sigo acá.",
-    "¿Qué estás haciendo?",
-    "Che, hola.",
-    "Sisi, sigo despierta.",
-    "¿Me extrañaste?",
-    "Aburrida por acá.",
-    "Contame algo.",
-    "¿Todo bien?",
-    "Psst. Acá estoy.",
-    "No hagas de cuenta que no me ves.",
-    "Hoy estoy inquieta.",
-]
 
 FALLBACK_FUN_FACTS = [
     "los pulpos tienen tres corazones.",
@@ -32,13 +14,7 @@ FALLBACK_FUN_FACTS = [
     'un grupo de flamencos se llama "flamboyance".',
 ]
 
-TICKLE_PHRASES = ["¡Jajaja, pará!", "¡Cosquillas no!", "¡Jeje, basta!", "¡Ahí no!"]
-
-SAD_MESSAGE = "Hace rato que no me hablás. Te extraño."
-DESPERATE_MESSAGE = "¡¿Dónde estás?! Hace mucho que no me hablás."
-VOMIT_MESSAGE = "¡Buaj! Me hiciste mal…"
-ANGRY_MESSAGE = "¡Basta de zarandearme!"
-FUN_FACT_PREFIX = "Te traje algo: "
+FUN_FACT_PREFIX = "Dato curioso: "
 
 
 class PhraseBag:

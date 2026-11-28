@@ -16,6 +16,7 @@ from brinco.behavior.mood import PetState
 from brinco.ui.faces import FACES, Eye, FaceStyle, Mouth
 
 INK = QColor("#141414")
+BOTTOM_MARGIN = 2   # píxeles entre la esfera y el piso/ventana donde está parada
 
 # Duración (segundos) de las animaciones cortas.
 DURATIONS = {"jump": 0.26, "land": 0.34, "look": 0.6, "stretch": 0.6, "bite": 0.4}
@@ -46,11 +47,13 @@ class AvatarWidget(QWidget):
     released = Signal(QPointF)
     double_clicked = Signal()
     context_menu = Signal(QPointF)
+    hovered = Signal(QPointF)      # el mouse pasa por encima sin apretar (caricias)
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self.setFixedSize(*config.WINDOW_CLOSED)
         self.setCursor(Qt.OpenHandCursor)
+        self.setMouseTracking(True)
         self.state = PetState.HAPPY
         self.gaze_enabled = True
         self._state_since = time.monotonic()
@@ -86,7 +89,7 @@ class AvatarWidget(QWidget):
 
     def sphere_center(self) -> QPointF:
         radius = config.AVATAR_SIZE / 2
-        return QPointF(self.width() / 2, self.height() - 8 - radius)
+        return QPointF(self.width() / 2, self.height() - BOTTOM_MARGIN - radius)
 
     # --- Mouse ---------------------------------------------------------------
     def mousePressEvent(self, event):
@@ -99,6 +102,8 @@ class AvatarWidget(QWidget):
     def mouseMoveEvent(self, event):
         if event.buttons() & Qt.LeftButton:
             self.moved.emit(event.globalPosition())
+        elif not event.buttons():
+            self.hovered.emit(event.globalPosition())
 
     def mouseReleaseEvent(self, event):
         if event.button() == Qt.LeftButton:
@@ -238,7 +243,12 @@ class AvatarWidget(QWidget):
 
         eye_y = top + eye.height / 2
         eye_offset = 11 / 2 + eye.width / 2          # 11 px entre ojos
-        blink = self._blink_amount() if face.blinks else 0.0
+        blink = max(eye.lid, self._blink_amount() if face.blinks else 0.0)
+        if face.blush:
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(QColor(255, 120, 120, 120))
+            for side in (-1, 1):
+                painter.drawEllipse(QPointF(cx + side * (eye_offset + 6), eye_y + eye.height / 2 + 4), 5, 3)
         for side in (-1, 1):
             self._draw_eye(painter, QPointF(cx + side * eye_offset, eye_y), eye,
                            tilt=eye.tilt * (1 if side < 0 else -1), blink=blink, lid_color=body_color)

@@ -67,7 +67,7 @@ ACTIONS: List[Action] = [
     link("correo", "https://mail.google.com", "Gmail"),
     link("correoOutlook", "https://outlook.com", "Outlook"),
     link("calendario", "https://calendar.google.com", "Google Calendar"),
-    link("whatsapp", "https://web.whatsapp.com", "WhatsApp Web (vos mandás el mensaje)"),
+    link("whatsapp", "https://web.whatsapp.com", "WhatsApp Web (tú envías el mensaje)"),
     link("drive", "https://drive.google.com", "Google Drive"),
     link("documentos", "https://docs.new", "Nuevo Google Doc"),
     link("hojaCalculo", "https://sheets.new", "Nueva Google Sheet"),

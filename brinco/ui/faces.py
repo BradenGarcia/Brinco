@@ -20,6 +20,7 @@ class Eye:
     shape: str = "oval"     # oval | dome | rounded | closed
     tilt: float = 0         # grados del ojo izquierdo (el derecho va espejado)
     radius: float = 3       # solo para "rounded"
+    lid: float = 0          # párpado bajado fijo: 0 abierto, 1 cerrado (sueño, aburrimiento)
 
 
 @dataclass(frozen=True)
@@ -42,6 +43,7 @@ class FaceStyle:
     blinks: bool = False
     shake: str = ""             # "" | angry | desperate | glitch | vomit
     glow: bool = False          # latido rojo interno (obsesivo)
+    blush: bool = False         # cachetes rosados
     thinking_bubble: bool = False
     talking: bool = False
 
@@ -52,6 +54,14 @@ FACES = {
         colors=("#fff9a0", "#ffd919", "#cfa300"),
         eye=Eye(10, 5, "dome"),
         mouth=Mouth("open", 23, 15, tongue=True)),
+    PetState.LOVING: FaceStyle(
+        eye=Eye(10, 5, "dome"), mouth=Mouth("smile", 16, 7), blush=True),
+    PetState.SURPRISED: FaceStyle(
+        eye=Eye(8, 12), mouth=Mouth("dot", 9, 11), face_dy=-2),
+    PetState.BORED: FaceStyle(
+        saturation=0.85, eye=Eye(8, 9, lid=0.55), mouth=Mouth("bar", 11, 2), face_dy=2),
+    PetState.SLEEPY: FaceStyle(
+        saturation=0.8, brightness=0.95, eye=Eye(7, 9, lid=0.7), mouth=Mouth("dot", 7, 9), face_dy=2),
     PetState.SAD: FaceStyle(
         colors=("#ddcb60", "#bfa42a", "#8a7200"), saturation=0.7,
         eye=Eye(6, 7, tilt=13), mouth=Mouth("frown", 16, 7), face_dy=2),

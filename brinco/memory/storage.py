@@ -1,4 +1,4 @@
-"""Memoria persistente de Brinco: afinidad, resumen, hechos y recordatorios.
+"""Memoria persistente de Brinco: afinidad, ánimo, charla, hechos y recordatorios.
 
 Se guarda como JSON en %APPDATA%/Brinco/memory.json.
 """
@@ -8,7 +8,7 @@ import time
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 from brinco import config
 
@@ -33,6 +33,22 @@ class Memory:
     summary: str = ""
     facts: List[str] = field(default_factory=list)
     reminders: List[Reminder] = field(default_factory=list)
+    history: List[dict] = field(default_factory=list)       # últimos mensajes del chat
+    mood: Dict[str, float] = field(default_factory=dict)    # valence, energy, boredom
+    fun_facts: List[str] = field(default_factory=list)      # datos curiosos ya descargados
+    used_fun_facts: List[str] = field(default_factory=list)
+    budget: Dict = field(default_factory=dict)              # uso de IA del día
+    last_greeting_date: str = ""
+
+    # --- Hechos y charla -----------------------------------------------------
+    def add_fact(self, fact: str):
+        """Guarda un dato del usuario (sin repetir; los más viejos se olvidan)."""
+        fact = fact.strip()
+        if fact and fact.lower() not in (f.lower() for f in self.facts):
+            self.facts = (self.facts + [fact])[-config.MAX_FACTS:]
+
+    def add_to_history(self, role: str, content: str):
+        self.history = (self.history + [{"role": role, "content": content}])[-config.CHAT_HISTORY_SIZE:]
 
     # --- Recordatorios -------------------------------------------------------
     def add_reminder(self, text: str, minutes: int) -> Reminder:
@@ -64,11 +80,24 @@ class Memory:
                 reminders.append(Reminder(text=r["text"], due_ms=int(r["due_ms"]),
                                           id=str(r.get("id") or uuid.uuid4()),
                                           created_ms=int(r.get("created_ms") or now_ms())))
+        def strings(key):
+            value = data.get(key)
+            return [x for x in value if isinstance(x, str)] if isinstance(value, list) else []
+
+        history = [m for m in data.get("history") or [] if isinstance(m, dict)
+                   and m.get("role") in ("user", "assistant") and isinstance(m.get("content"), str)]
+        mood = data.get("mood") if isinstance(data.get("mood"), dict) else {}
         return cls(
             affinity=max(0.0, min(100.0, float(affinity))),
             summary=data.get("summary") if isinstance(data.get("summary"), str) else "",
-            facts=[f for f in data.get("facts") or [] if isinstance(f, str)],
+            facts=strings("facts")[-config.MAX_FACTS:],
             reminders=reminders,
+            history=history[-config.CHAT_HISTORY_SIZE:],
+            mood={k: float(v) for k, v in mood.items() if isinstance(v, (int, float))},
+            fun_facts=strings("fun_facts"),
+            used_fun_facts=strings("used_fun_facts")[-30:],
+            budget=data.get("budget") if isinstance(data.get("budget"), dict) else {},
+            last_greeting_date=str(data.get("last_greeting_date") or ""),
         )
 
     @classmethod

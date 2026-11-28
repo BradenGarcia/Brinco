@@ -16,13 +16,18 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 # --- Inteligencia artificial (Groq) -----------------------------------------
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("GROQ_MODELO") or os.getenv("GROQ_MODEL") or "qwen/qwen3.8-27b"
+# Modelo "inteligente" para el chat y modelo rápido/barato para reacciones y extras.
+# Cada modelo tiene su propio cupo diario en Groq, así se reparte el consumo.
+GROQ_MODEL = os.getenv("GROQ_MODELO") or os.getenv("GROQ_MODEL") or "openai/gpt-oss-120b"
+GROQ_FAST_MODEL = os.getenv("GROQ_MODELO_RAPIDO") or "openai/gpt-oss-20b"   # datos curiosos y resúmenes
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 AI_TIMEOUT_S = 15
-MAX_WORDS_NORMAL = 12
-MAX_WORDS_EXTENDED = 60
-CHAT_HISTORY_SIZE = 8          # mensajes que se mandan como contexto al modelo
-EXCHANGES_PER_SUMMARY = 6      # cada cuántas charlas se actualiza la memoria larga
+MAX_WORDS_NORMAL = 35          # largo normal de una respuesta
+MAX_WORDS_EXTENDED = 100       # si le das permiso para extenderse
+CHAT_HISTORY_SIZE = 12         # mensajes que recuerda de la charla actual (se guardan en disco)
+EXCHANGES_PER_SUMMARY = 8      # cada cuántas charlas se actualiza la memoria larga
+MAX_FACTS = 20                 # datos sobre ti que puede recordar
+SHARE_WINDOW_TITLES = os.getenv("BRINCO_VER_TITULOS", "si").lower() not in ("no", "0", "false")
 
 # --- Archivos ----------------------------------------------------------------
 DATA_DIR = Path(os.getenv("APPDATA", Path.home())) / APP_NAME
@@ -48,28 +53,32 @@ HOME_INSET = 90                # distancia de la "casita" a la esquina
 FOLLOW_MIN, FOLLOW_MAX = 0.4, 0.9  # probabilidad de saltar hacia el cursor
 
 # --- Tiempos de comportamiento (milisegundos) --------------------------------
-HOME_AFTER_MS = 3 * 60_000         # sin interacción -> se va a la casita
-SAD_AFTER_MS = 10 * 60_000         # -> mensaje triste (una vez)
-DESPERATE_AFTER_MS = 22 * 60_000   # -> estado desesperado
+DESPERATE_AFTER_MIN = 45           # minutos usando la PC sin hacerle NADA de caso
 EVIL_DURATION_MS = 7_000
-MESSAGE_DURATION_MS = 4_200
-EMOTION_DURATION_MS = 2_800
+EMOTION_DURATION_MS = 3_000        # cuánto dura una emoción de reacción
 CLICK_DEBOUNCE_MS = 250
 TICKLE_HOLD_MS = 600
+EVENT_GROUP_MS = 900               # junta eventos seguidos en una sola consulta a la IA
 
-AUTONOMY_INTERVAL_MS = 10_000
-INACTIVITY_CHECK_MS = 5_000
+AUTONOMY_INTERVAL_MS = 5_000
+DESKTOP_POLL_MS = 150              # cada cuánto mira la ventana activa (plataformas)
 FOLLOW_DRIFT_MS = 20_000
-GESTURE_INTERVAL_MS = 20_000
+GESTURE_INTERVAL_MS = 12_000
 CHILD_LIFETIME_MS = 25_000
+
+
+def message_duration_ms(text: str) -> int:
+    """Tiempo para leer un mensaje: ~0,3 s por palabra, entre 3,5 y 14 s."""
+    return int(min(14_000, max(3_500, 1_500 + 300 * len(text.split()))))
+
 
 # --- Afinidad ----------------------------------------------------------------
 AFFINITY_DEFAULT = 50
-AFFINITY_DECAY = -1.6              # por chequeo, si pasaron más de 25 s sin interacción
-AFFINITY_DECAY_AFTER_S = 25
+AFFINITY_DECAY_PER_HOUR = 2        # solo mientras estás en la PC y la ignorás
+MAX_AI_AFFINITY_CHANGE = 5         # lo máximo que la IA puede mover la afinidad por mensaje
 
 # --- Reacciones al arrastre --------------------------------------------------
 REVERSALS_TO_VOMIT = 8
-REVERSALS_TO_ANGER = 4
 THROWS_TO_ANGER = 3
-THROW_WINDOW_MS = 4_000
+THROW_WINDOW_MS = 10_000
+PET_DISTANCE = 600                 # píxeles de "caricia" con el mouse para que cuente

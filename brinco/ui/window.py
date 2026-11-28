@@ -48,6 +48,7 @@ class PetWindow(QWidget):
     clicked = Signal()            # clic simple (abrir/cerrar chat)
     summoned = Signal()           # doble clic
     tickled = Signal()            # mantener apretado sin mover
+    petted = Signal()             # pasar el mouse suavemente por encima (caricias)
     drag_started = Signal()
     drag_finished = Signal()
     thrown = Signal(float, float, int)   # velocidad x, velocidad y, cambios de dirección
@@ -161,6 +162,9 @@ class PetWindow(QWidget):
         self.avatar.released.connect(self._on_release)
         self.avatar.double_clicked.connect(self._on_double_click)
         self.avatar.context_menu.connect(self._show_menu)
+        self.avatar.hovered.connect(self._on_hover)
+        self._pet_distance = 0.0
+        self._last_hover = None
 
     def _on_press(self, pos: QPointF):
         self._dragging = True
@@ -209,6 +213,20 @@ class PetWindow(QWidget):
             return
         vx, vy = self._throw_velocity()
         self.thrown.emit(vx, vy, self._reversals)
+
+    def _on_hover(self, pos: QPointF):
+        """Suma el recorrido del mouse sobre Brinco; si es suficiente, cuenta como caricia."""
+        now = time.monotonic()
+        if self._last_hover is None or now - self._last_hover[0] > 0.6:
+            self._pet_distance = 0.0          # se cortó la caricia: empieza de nuevo
+        else:
+            step = abs(pos.x() - self._last_hover[1].x()) + abs(pos.y() - self._last_hover[1].y())
+            if step < 40:                      # movimientos suaves, no pasar de largo
+                self._pet_distance += step
+        self._last_hover = (now, pos)
+        if self._pet_distance >= config.PET_DISTANCE:
+            self._pet_distance = 0.0
+            self.petted.emit()
 
     def _on_double_click(self):
         self._click_timer.stop()

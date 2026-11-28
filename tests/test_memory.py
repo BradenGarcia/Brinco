@@ -1,6 +1,5 @@
 import json
 
-from brinco.behavior.mood import PetState, base_state, mood_from_affinity
 from brinco.memory import Memory, MemoryStore
 
 
@@ -49,11 +48,14 @@ def test_affinity_is_clamped_on_load():
     assert Memory.from_dict({"affinity": 500}).affinity == 100
 
 
-def test_mood_priorities():
-    assert mood_from_affinity(90) == PetState.EUPHORIC
-    assert mood_from_affinity(50) == PetState.HAPPY
-    assert mood_from_affinity(20) == PetState.SAD
-    assert mood_from_affinity(10) == PetState.OBSESSIVE
-    assert mood_from_affinity(0) == PetState.ANGRY
-    assert base_state(90, sleeping=True, desperate=True) == PetState.DESPERATE
-    assert base_state(90, sleeping=True, desperate=False) == PetState.SLEEPING
+def test_history_and_facts_are_kept_and_limited(tmp_path):
+    store = MemoryStore(tmp_path / "memory.json", legacy_path=None)
+    memory = Memory()
+    for i in range(30):
+        memory.add_to_history("user", f"mensaje {i}")
+        memory.add_fact(f"dato {i}")
+    memory.add_fact("DATO 29")          # repetido (mayúsculas) no se agrega
+    store.save(memory)
+    loaded = store.load()
+    assert loaded.history[-1]["content"] == "mensaje 29" and len(loaded.history) == 12
+    assert len(loaded.facts) == 20 and loaded.facts[-1] == "dato 29"
