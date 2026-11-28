@@ -4,7 +4,7 @@
 
 ## 1. Qué es
 
-Brinco es una **mascota de escritorio con IA**: una esfera amarilla que vive sobre las demás ventanas, salta con física real, tiene emociones y conversa con vos a través de un modelo de lenguaje (Groq / Llama 3.3 70B). Además de acompañar, es un **asistente**: abre programas, sitios y búsquedas, y te pone recordatorios.
+Brinco es una **mascota de escritorio con IA**: una esfera amarilla que vive sobre las demás ventanas, salta con física real, tiene emociones y conversa con vos a través de un modelo de lenguaje (Groq / Qwen 3.8). Además de acompañar, es un **asistente**: abre programas, sitios y búsquedas, y te pone recordatorios.
 
 Lo que la diferencia de un chatbot es que tiene **vínculo**: una afinidad de 0 a 100 que sube si le prestás atención y baja si la ignorás o la maltratás. Esa afinidad cambia su cara, su energía al saltar, su forma de hablar y cuánto te busca.
 
@@ -70,7 +70,7 @@ Lo que la diferencia de un chatbot es que tiene **vínculo**: una afinidad de 0 
 
 | # | Mejora | Por qué | Dónde |
 |---|---|---|---|
-| 1 | **Ahorro de tokens**: prompt corto para el modo autónomo (sin lista de acciones), modelo chico (`llama-3.1-8b-instant`) para datos curiosos y charla espontánea, y tope diario de llamadas | Resuelve el riesgo 1 | `ai/prompts.py`, `config.py` |
+| 1 | **Ahorro de tokens**: prompt corto para el modo autónomo (sin lista de acciones), un modelo más chico para datos curiosos y charla espontánea, y tope diario de llamadas | Resuelve el riesgo 1 | `ai/prompts.py`, `config.py` |
 | 2 | **Ícono en la bandeja del sistema** (`QSystemTrayIcon`) con: pausar, no molestar, configuración, salir | Hoy no hay forma visible de controlarla | `ui/tray.py` nuevo |
 | 3 | **Modo "no molestar" automático** cuando hay una app en pantalla completa (juego, PowerPoint, video) | Riesgo 2 | `system/`, `pet.py` |
 | 4 | **Ventana de configuración**: API key, modelo, frecuencia con la que habla, iniciar con Windows | Riesgo 3; nadie más edita `.env` | `ui/settings.py` |

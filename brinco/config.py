@@ -16,7 +16,7 @@ load_dotenv(PROJECT_ROOT / ".env")
 
 # --- Inteligencia artificial (Groq) -----------------------------------------
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
-GROQ_MODEL = os.getenv("GROQ_MODELO") or os.getenv("GROQ_MODEL") or "llama-3.3-70b-versatile"
+GROQ_MODEL = os.getenv("GROQ_MODELO") or os.getenv("GROQ_MODEL") or "qwen/qwen3.8-27b"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 AI_TIMEOUT_S = 15
 MAX_WORDS_NORMAL = 12

@@ -7,7 +7,7 @@ Mascota de escritorio con inteligencia artificial. Brinco es una esfera amarilla
 ## Qué hace
 
 - **Personaje animado** con física real (gravedad, rebotes, squash-and-stretch), 11 caras distintas y gestos (respira, parpadea, te mira, mordisquea).
-- **Conversa** usando Groq (`llama-3.3-70b-versatile`), con personalidad que cambia según cuánto la quieras (afinidad 0–100, persistente).
+- **Conversa** usando Groq (modelo `qwen/qwen3.8-27b`, se cambia en `.env`), con personalidad que cambia según cuánto la quieras (afinidad 0–100, persistente).
 - **Memoria de largo plazo**: cada 6 charlas resume lo que hablaron y guarda datos sobre vos.
 - **Recordatorios**: "recordame tomar agua en 20 minutos" (sobreviven a reinicios).
 - **45 acciones seguras**: abrir programas, sitios y búsquedas de una lista cerrada (ver [docs/acciones-y-comportamientos.md](docs/acciones-y-comportamientos.md)).
