@@ -1,75 +1,99 @@
-# Verity
+# Brinco
 
-Asistente de escritorio con personaje animado 2D, construido con Electron. Vive como un compañero flotante en tu pantalla: reacciona, conversa mediante un modelo de lenguaje y puede ejecutar acciones puntuales en tu sistema (abrir apps, buscar en la web, etc.) bajo un modelo de permisos restringido.
+Mascota de escritorio con inteligencia artificial. Brinco es una esfera amarilla que **brinca** por tu pantalla: tiene emociones, conversa con vos mediante un modelo de lenguaje, recuerda lo que le contás y puede abrir apps o hacer búsquedas cuando se lo pedís.
 
-> **Estado del proyecto:** en desarrollo activo.
+> **Versión 2.0**: reescrita en **Python + Qt (PySide6)**. La versión 1 (Electron/JavaScript, bajo el nombre "Verity") quedó en el historial de Git.
 
-## Características principales
+## Qué hace
 
-- **Personaje animado 2D** con físicas propias (squash-and-stretch), estados emocionales y animaciones de boca por emoción.
-- **Conversación mediante IA** usando la API de Groq (modelo `llama-3.3-70b-versatile`).
-- **Arquitectura de procesos de Electron**: comunicación segura entre proceso principal y renderer vía IPC (`contextBridge`), sin exponer Node.js al renderer.
-- **Máquina de estados finitos** para gestionar emociones y comportamiento.
-- **Memoria y contexto**: Verity recuerda interacciones pasadas y ajusta su comportamiento con el tiempo (modelo de afinidad persistente).
-- **Autonomía**: pensamientos e interacciones espontáneas sin que el usuario tenga que iniciar la conversación.
-- **45 acciones del sistema** (apps, enlaces y búsquedas) que Verity puede ejecutar — ver [`docs/acciones-y-comportamientos.md`](docs/acciones-y-comportamientos.md) para el detalle completo y el modelo de seguridad detrás de cada tipo de acción.
-- **Soporte multi-monitor** y ventana con passthrough transparente.
-- **Arrastre y lanzamiento** del personaje con transferencia de velocidad (física real de "tirar" al personaje).
+- **Personaje animado** con física real (gravedad, rebotes, squash-and-stretch), 11 caras distintas y gestos (respira, parpadea, te mira, mordisquea).
+- **Conversa** usando Groq (`llama-3.3-70b-versatile`), con personalidad que cambia según cuánto la quieras (afinidad 0–100, persistente).
+- **Memoria de largo plazo**: cada 6 charlas resume lo que hablaron y guarda datos sobre vos.
+- **Recordatorios**: "recordame tomar agua en 20 minutos" (sobreviven a reinicios).
+- **45 acciones seguras**: abrir programas, sitios y búsquedas de una lista cerrada (ver [docs/acciones-y-comportamientos.md](docs/acciones-y-comportamientos.md)).
+- **Vida propia**: habla sola, trae datos curiosos, aparece un "hijito", se va a su casita si la ignorás, se desespera si la abandonás.
+- **Reacciona al mouse**: clic abre el chat, doble clic la llama, mantenerla apretada le da cosquillas, lanzarla la hace volar, sacudirla la hace vomitar.
+- **Multi-monitor**, ventana transparente que no molesta, una sola instancia a la vez.
 
-## Stack técnico
+## Requisitos
 
-- **Electron** — shell de escritorio multiplataforma
-- **JavaScript** (proceso principal + renderer)
-- **Groq API** — inferencia de modelo de lenguaje
-- **dotenv** — gestión de variables de entorno
-
-## Requisitos previos
-
-- [Node.js](https://nodejs.org/) (LTS recomendado)
-- Una API key de [Groq](https://console.groq.com/) (gratuita)
+- Windows 10/11 (las acciones del sistema son de Windows; el resto funciona en cualquier SO)
+- [Python 3.10+](https://www.python.org/downloads/)
+- Una API key gratuita de [Groq](https://console.groq.com/)
 
 ## Instalación
 
-```bash
-git clone https://github.com/BradenGarcia/Verity.git
-cd Verity
-npm install
-```
-
-Crea un archivo `.env` en la raíz del proyecto (este archivo no se sube al repositorio, está en `.gitignore`):
-
-```
-GROQ_API_KEY=tu_api_key_aqui
-GROQ_MODELO=llama-3.3-70b-versatile
+```powershell
+git clone https://github.com/BradenGarcia/Brinco.git
+cd Brinco
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+copy .env.example .env      # y pegá tu GROQ_API_KEY adentro
 ```
 
 ## Uso
 
-```bash
-npm start
+```powershell
+.venv\Scripts\python -m brinco
 ```
 
-## Estructura del proyecto
+O doble clic en `iniciar.bat` (sin consola; el log queda en `%APPDATA%\Brinco\brinco.log`).
+
+| Gesto | Qué pasa |
+|---|---|
+| Clic | Abre/cierra el chat |
+| Doble clic | Salta hacia el cursor |
+| Mantener apretado | Cosquillas |
+| Arrastrar y soltar | La lanzás |
+| Clic derecho | Menú → Salir |
+| `Ctrl+Alt+Q` o escribir `/cerrar` | Cierra Brinco |
+
+## Tests
+
+```powershell
+.venv\Scripts\pip install -r requirements-dev.txt
+.venv\Scripts\python -m pytest
+```
+
+## Estructura
 
 ```
-Verity/
-├── src/
-│   ├── main/                 # Proceso principal de Electron (estado, física, ventana)
-│   │   ├── acciones/         # Acciones ejecutables del sistema (una responsabilidad por archivo)
-│   │   ├── ia.js              # Integración con Groq
-│   │   ├── memoria.js         # Persistencia de memoria/afinidad
-│   │   ├── contexto.js        # Contexto de conversación
-│   │   ├── autonomia.js       # Comportamiento espontáneo
-│   │   └── main.js            # Punto de entrada del proceso principal
-│   └── renderer/              # Interfaz del personaje (HTML/CSS/JS)
-├── docs/                      # Documentación técnica del proyecto
-└── .env                       # Variables de entorno (no versionado)
+Brinco/
+├── brinco/
+│   ├── app.py              # Punto de entrada: crea la app Qt, la ventana y el cerebro
+│   ├── pet.py              # Cerebro: une física, ánimo, memoria, IA y ventana
+│   ├── config.py           # TODOS los números ajustables (tiempos, física, umbrales)
+│   ├── background.py       # Corre llamadas lentas sin congelar la ventana
+│   ├── ai/                 # Inteligencia artificial
+│   │   ├── groq_client.py  #   HTTP con Groq
+│   │   ├── prompts.py      #   Textos que se le mandan al modelo
+│   │   └── assistant.py    #   converse(), summarize(), fun_fact() + validación
+│   ├── actions/            # Acciones del sistema
+│   │   ├── catalog.py      #   Tabla con las 45 acciones (agregar una = una línea)
+│   │   └── runner.py       #   Abrir / buscar / cerrar
+│   ├── behavior/           # Lógica pura, sin interfaz (testeable)
+│   │   ├── mood.py         #   Estados, emociones y afinidad
+│   │   ├── physics.py      #   Saltos y rebotes
+│   │   ├── autonomy.py     #   Cuándo hace cosas por su cuenta
+│   │   └── phrases.py      #   Frases fijas
+│   ├── memory/storage.py   # Memoria persistente (JSON)
+│   ├── system/             # Windows: app activa y atajo global
+│   └── ui/                 # Interfaz Qt
+│       ├── window.py       #   Ventana, chat y gestos del mouse
+│       ├── avatar.py       #   Dibujo y animación del personaje
+│       ├── faces.py        #   Cómo se ve cada emoción (datos)
+│       └── child.py        #   El "hijito"
+├── tests/                  # Tests con pytest
+├── docs/                   # Documentación y planificación
+├── requirements.txt
+└── .env.example
 ```
 
 ## Seguridad
 
-- El modelo de IA **nunca** puede ejecutar comandos arbitrarios del sistema ni construir URLs libres. Cada acción disponible está definida como una constante estática en su propio archivo — el modelo solo puede *elegir* entre una lista cerrada de acciones predefinidas, nunca inyectar texto que se ejecute directamente.
-- La API key de Groq se gestiona vía variables de entorno (`.env`, excluido del control de versiones) y nunca se hardcodea en el código fuente.
+- La IA **nunca** ejecuta comandos ni abre URLs libres: solo elige nombres de una lista cerrada ([`catalog.py`](brinco/actions/catalog.py)). Todo lo que responde se valida antes de usarse.
+- Los programas se abren sin pasar por la consola (sin riesgo de inyección) y las búsquedas siempre se codifican.
+- La API key vive en `.env`, que no se sube al repositorio.
 
 ## Licencia
 
